@@ -1,0 +1,46 @@
+{
+  "name": "Magestic Storm",
+  "palette": {
+    "colors": [
+      "#000000",
+      "#a46a68",
+      "#f4cfa9",
+      "#ffe599",
+      "#5d77a7",
+      "#5c79a9",
+      "#6baad3",
+      "#f5d7aa",
+      "#6c6661",
+      "#d2918e",
+      "#ffd68d",
+      "#ffea5b",
+      "#859fda",
+      "#84a1dc",
+      "#95d3ff",
+      "#ffdf8b"
+    ],
+    "wallpaper": "/home/jeridf/.local/share/aether/wallpapers/wallhaven-rddgwm.jpg",
+    "extendedColors": {
+      "accent": "#5d77a7",
+      "cursor": "#f5d7aa",
+      "selection_background": "#f5d7aa",
+      "selection_foreground": "#000000"
+    }
+  },
+  "adjustments": {
+    "blackPoint": 0,
+    "brightness": 0,
+    "contrast": 10,
+    "gamma": 1,
+    "highlights": 0,
+    "hueShift": 0,
+    "saturation": 0,
+    "shadows": 0,
+    "temperature": 0,
+    "tint": 0,
+    "vibrance": 0,
+    "whitePoint": 0
+  },
+  "settings": {},
+  "timestamp": 1795815290571
+}
