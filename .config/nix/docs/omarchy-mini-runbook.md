@@ -44,7 +44,7 @@ Status legend: `[x]` done, `[ ]` pending, `[~]` needs a decision first.
 - Image is the official aarch64 Omarchy on the `edge` channel. `omarchy update` snapshots first.
 - The VM drive must be APFS. Do not unplug an external drive while it runs.
 
-### try-omarchy: Mesa hold (active since 2026-11-30)
+### try-omarchy: Mesa hold ~~(active since 2026-11-30)~~ updated with fix
 
 - **Symptom:** Omarchy logo at boot, then a black screen. Hyprland and the shell run (SSH works), but every GL frame is empty (`grim` captures one colour).
 - **Cause:** Mesa 26.3 reads a VirGL capability bit the Mac app sets as "host answers GBM queries"; the Mac can't, and the guest's GL context dies ([try-omarchy#470](https://github.com/omacom/try-omarchy/issues/470)). Fixed host-side in [PR #475](https://github.com/omacom/try-omarchy/pull/475), merged 2026-11-26, not in v1.4.1.
