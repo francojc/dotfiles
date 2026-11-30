@@ -326,3 +326,56 @@ Ensure you're using `sudo` for nixos-rebuild commands and your user is in the `w
 - **Home Directory**: `/home/username` instead of `/Users/username`
 - **Build Command**: `nixos-rebuild switch` instead of `darwin-rebuild switch`
 - **Modules**: Uses `nixosModules` instead of `darwinModules`
+
+# Omarchy Linux
+
+Omarchy-specific config lives in separate Stow packages that macOS and NixOS never link (they are in `.stow-local-ignore`):
+
+| Path | Purpose |
+|---|---|
+| `omarchy/` | Shared across Omarchy machines. Stowed with `--no-folding`. |
+| `omarchy-host-<hostname>/` | Per-machine files (`monitors.lua`, `shell.toml` text size). |
+| `omarchy-meta/` | Not stowed. `plugins.tsv` (pinned plugin commits), `packages.*.txt`, `copy.list` + `copy/` (copy-mode files), `install.sh`. |
+
+Helper: `omarchy-dotfiles` (`omarchy/.local/bin`, linked into `~/.local/bin`). Run `omarchy-dotfiles` for usage.
+
+## Why some files are "copy mode"
+
+Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it copies themes with `cp -r`, which copies symlinks verbatim and leaves them dangling in `current/theme`. Those files are real files, synced with `omarchy-dotfiles copy status|push|pull`: `.config/omarchy/shell.json`, custom themes under `.config/omarchy/themes/`, and Aether blueprints.
+
+## Bootstrap a new Omarchy machine
+
+1. Back up: `tar czf ~/omarchy-config-backup-$(date +%F).tgz -C ~ .config/hypr .config/omarchy .config/aether .config/chromium-flags.conf`
+2. `git clone <repo> ~/.dotfiles && cd ~/.dotfiles`
+3. Create `omarchy-host-$(hostname)/` if the host has its own `monitors.lua` etc. (copy and `git add` the files you want).
+4. Move any live file that would collide with a tracked one aside (Stow refuses to overwrite; never use `--adopt`).
+5. `omarchy-meta/install.sh -n` (dry run), then `omarchy-meta/install.sh`. It runs packages, Stow, missing copy-mode files, plugins and `doctor`.
+6. Re-authenticate credentialed plugins (never synced): `gws auth login` for the calendar, AirPlay pairing, KDE Connect pairing, Superwhisper sign-in.
+7. Enable plugins by syncing `shell.json` (`omarchy-dotfiles copy pull`) – `install.sh` only installs missing copies, so pull explicitly when you want the bar layout.
+
+## Day-to-day
+
+| Task | Command |
+|---|---|
+| Health check | `omarchy-dotfiles doctor` |
+| New file Omarchy/Aether created that you want tracked | `omarchy-dotfiles capture [--host] ~/.config/...` |
+| After changing bar layout or editing a theme | `omarchy-dotfiles copy status`, then `copy push`, commit |
+| On another machine, get those changes | `git pull`, then `omarchy-dotfiles copy pull` (backs up the old file to `~/.local/state/omarchy-dotfiles/backups/`) |
+| After `omarchy plugin update` | `omarchy-dotfiles plugins --capture`, review the diff, commit |
+| Other machine: apply pinned plugin versions | `omarchy-dotfiles plugins --pin` |
+| Add a plugin | `omarchy plugin add <url> --yes`, then `plugins --capture`, add deps to `omarchy-meta/packages.*.txt` |
+
+Plugins' own code is never committed; `plugins.tsv` pins URL + commit. Plugin manifests declare no dependencies, so package lists are curated by hand from the plugin READMEs.
+
+## Rollback
+
+- Unlink: `stow -D --no-folding -d ~/.dotfiles -t ~ omarchy omarchy-host-$(hostname)`, then restore the files from the backup tarball (or `cp --remove-destination` from the repo).
+- Copy-mode files: `omarchy-dotfiles copy pull` backs up first; restore from `~/.local/state/omarchy-dotfiles/backups/`.
+- `git revert` the relevant commit.
+
+## Never tracked
+
+`gws-omarchy-calendar/` (OAuth tokens), `doubletake/credentials.json`, `mlx-omarchy/` IDs, `*.bak*`, `*-backup-*`, `*.lock`, generated `omarchy/backgrounds/`, `fcitx5/profile`, terminal font overrides (managed by `omarchy font set`), `hypr/xdph.conf` (absolute DoubleTake path).
+
+> [!NOTE]
+> The NixOS host config does not interact with these packages. If that machine becomes Omarchy, remove its Home Manager hypr/quickshell modules, then bootstrap as above.
