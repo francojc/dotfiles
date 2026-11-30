@@ -1,0 +1,6 @@
+{
+  "backend": "gws",
+  "gwsPath": "/usr/bin/gws",
+  "profile": "/home/jeridf/.config/gws-omarchy-calendar",
+  "write": true
+}

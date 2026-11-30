@@ -1,0 +1,64 @@
+# Omarchy setups -- one block per project, loaded from the bar.
+#
+# A setup is workspaces, each workspace is columns, each column is windows.
+# Widths and heights are relative weights, not pixels: `width = 2` next to
+# `width = 1` means two thirds and one third, on whatever screen it lands on.
+#
+#   term = "btop"      run this in a terminal ("" = a plain shell)
+#   app  = "chromium"  run this as an app (full command line)
+#   dir  = "~/Work"    working directory
+#   class = "chromium" window class, when it differs from the command
+#
+# Setups load only when you pick one from the bar. Nothing runs at login.
+
+[options]
+grace = 8          # seconds a window gets to close politely before we give up
+restore_last = false # offer the last Tableau after a shell restart
+save_on_switch = false # update the tableau you leave; off until you turn it on
+
+[[setups]]
+name = "Work"
+icon = ""
+# Systemd user units, or plain commands to run in the background.
+# services = ["docker-desktop", { run = "npm run dev", dir = "~/Work/app", stop = "pkill -f 'npm run dev'" }]
+# Commands are parsed as arguments and launched directly; shell operators are not interpreted.
+services = []
+
+  [[setups.workspaces]]
+  number = 1
+  columns = [
+    { width = 2, windows = [{ term = "" }] },
+    { width = 1, windows = [{ term = "btop" }] },
+  ]
+
+  [[setups.workspaces]]
+  number = 2
+  columns = [
+    { width = 1, windows = [{ app = "omarchy-launch-browser" }] },
+    { width = 1, windows = [{ app = "strata" }] },
+  ]
+
+[[setups]]
+name = "Browse"
+icon = ""
+services = []
+
+  [[setups.workspaces]]
+  number = 1
+  columns = [
+    { width = 2, windows = [{ app = "omarchy-launch-browser" }] },
+    { width = 1, windows = [
+      { term = "", height = 2 },
+      { term = "btop", height = 1 },
+    ] },
+  ]
+
+  [[setups.workspaces]]
+  number = 2
+  columns = [
+    { width = 1, windows = [{ app = "nautilus" }] },
+    { width = 1, windows = [
+      { term = "", height = 1 },
+      { term = "", height = 1 },
+    ] },
+  ]

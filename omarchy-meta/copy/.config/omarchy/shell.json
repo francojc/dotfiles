@@ -1,0 +1,146 @@
+{
+  "bar": {
+    "background": "glassy",
+    "layout": {
+      "center": [],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        },
+        {
+          "id": "omarchy.spacer",
+          "size": 12
+        },
+        {
+          "id": "novuon.tableau"
+        },
+        {
+          "id": "omarchy.active-window"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.etroll.omarchy-airplay"
+        },
+        {
+          "id": "io.github.yassinesawahi.phone"
+        },
+        {
+          "id": "owee.weather",
+          "autoRefresh": true,
+          "formatMode": "english",
+          "preferencesVersion": 1,
+          "temperatureMode": "F"
+        },
+        {
+          "id": "tmn73.calendar",
+          "duringEvent": "firstMinutes",
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "hiddenCalendars": [
+            "claudia.sonora@gmail.com",
+            "valdezc@wfu.edu",
+            "c_516533b3e888c01ae0934691f9108a1d7feff01daf6702e382af2e7198d0bd6a@group.calendar.google.com",
+            "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
+            "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
+          ],
+          "middleClick": "format",
+          "reminderDetails": true,
+          "rightClick": "join",
+          "verticalFormat": "HH\n—\nmm",
+          "agendaPlacement": "below"
+        },
+        {
+          "id": "omarchy.spacer",
+          "size": 12
+        },
+        {
+          "id": "omarchy.tailscale"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.power",
+          "showPercentage": true
+        },
+        {
+          "id": "io.github.twiking.omacontrol",
+          "showActiveSwitchCount": false
+        }
+      ],
+      "tray": [
+        {
+          "id": "superwhisper.panel"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.audio"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "bibek.lock"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock",
+    "omarchy.dock"
+  ],
+  "dock": {
+    "pinned": [
+      "folio",
+      "chromium",
+      "foot",
+      "omacalc",
+      "omawrite",
+      "X",
+      "YouTube"
+    ],
+    "position": "bottom"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "bibek.lock"
+    },
+    {
+      "id": "jeffrey.glyphs"
+    }
+  ],
+  "version": 1
+}

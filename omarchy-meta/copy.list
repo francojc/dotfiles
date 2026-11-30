@@ -1,0 +1,4 @@
+# Copy-mode files (relative to $HOME). Omarchy rewrites these with `mv tmp file`,
+# which replaces a symlink, so Stow can't manage them. Synced by
+# `omarchy-dotfiles-sync copy {status,push,pull}`. Source copies live in omarchy-meta/copy/.
+.config/omarchy/shell.json
