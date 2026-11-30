@@ -21,3 +21,7 @@ README.md
 /\.pi/agent/extensions/omarchy
 /\.pi/agent/skills/omarchy.*
 /\.pi/agent/extensions/herdr-agent-state\.ts
+/omarchy
+/omarchy-host-.*
+/omarchy-meta
+/plans

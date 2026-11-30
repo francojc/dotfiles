@@ -103,3 +103,19 @@ __pycache__/
 /.config/ketch/config.json
 .pi/agent/fff/
 .pi/agent/bin/*
+
+# ----------------------------------------------------------
+# Omarchy packages (omarchy/, omarchy-host-*/, omarchy-meta/)
+# ----------------------------------------------------------
+# Tool backups, locks and credentials never tracked.
+omarchy*/**/*.bak
+omarchy*/**/*.bak.*
+omarchy*/**/*.omacontrol.bak
+omarchy*/**/*-backup-*
+omarchy*/**/*.lock
+omarchy*/**/gws-*
+omarchy*/**/credentials*.json
+omarchy*/**/client_secret*.json
+omarchy*/**/token*
+# Plugin code is pinned in omarchy-meta/plugins.tsv, not committed.
+omarchy*/.config/omarchy/plugins/
