@@ -1,0 +1,1 @@
+/home/jeridf/omarchy/default/agents/pi/extensions/web-fetch.ts

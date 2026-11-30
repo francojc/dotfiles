@@ -2,16 +2,3 @@
 -- Every value here was set from the OmaControl window; delete a line
 -- to hand that setting back to your own config.
 
-hl.config({
-  decoration = {
-    dim_inactive = true,
-    rounding = 10,
-  },
-})
-
-hl.config({
-  input = {
-    sensitivity = 0.14,
-  },
-})
-
