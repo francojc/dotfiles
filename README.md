@@ -341,7 +341,7 @@ Helper: `omarchy-dotfiles` (`omarchy/.local/bin`, linked into `~/.local/bin`). R
 
 ## Why some files are "copy mode"
 
-Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it copies themes with `cp -r`, which copies symlinks verbatim and leaves them dangling in `current/theme`. Those files are real files, synced with `omarchy-dotfiles copy status|push|pull`: `.config/omarchy/shell.json`, custom themes under `.config/omarchy/themes/`, and Aether blueprints.
+Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it copies themes with `cp -r`, which copies symlinks verbatim and leaves them dangling in `current/theme`. Some plugins (Tableau) also refuse to read a symlinked config. Those files are real files, synced with `omarchy-dotfiles copy status|push|pull`: `.config/omarchy/shell.json`, `.config/omarchy/tableau.toml`, custom themes under `.config/omarchy/themes/`, and Aether blueprints.
 
 ## Bootstrap a new Omarchy machine
 

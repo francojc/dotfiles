@@ -2,6 +2,8 @@
 # which replaces a symlink, so Stow can't manage them. Synced by
 # `omarchy-dotfiles-sync copy {status,push,pull}`. Source copies live in omarchy-meta/copy/.
 .config/omarchy/shell.json
+# Tableau refuses symlinks (O_NOFOLLOW + owner check) and writes via os.replace.
+.config/omarchy/tableau.toml
 # Custom themes: Omarchy `cp -r`s the theme into current/theme, copying symlinks
 # verbatim, so Stow's relative links dangle there. Must be real files.
 # Entries may be files or directories (directories sync recursively).
