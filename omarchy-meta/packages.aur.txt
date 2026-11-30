@@ -1,0 +1,2 @@
+# AUR packages (via yay). Do not also install `doubletake` or `doubletake-git`.
+doubletake-alchemy-bin         # airplay

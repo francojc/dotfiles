@@ -1,0 +1,24 @@
+# Repo packages needed by Omarchy plugins and helpers. One per line; `# plugin` comments are informational.
+git
+jq                             # airplay
+socat                          # owe theme hook
+avahi                          # airplay
+gstreamer                      # airplay
+gst-plugins-base               # airplay
+gst-plugins-good               # airplay
+gst-plugins-bad                # airplay
+gst-plugins-ugly               # airplay
+gst-libav                      # airplay
+pipewire                       # airplay
+xdg-desktop-portal             # airplay
+xdg-desktop-portal-hyprland    # airplay
+nodejs                         # launcher (Node 22+ for extensions)
+googleworkspace-cli            # calendar (gws)
+kdeconnect                     # phone
+python-gobject                 # phone
+tailscale                      # phone (optional)
+wtype                          # phone handoff (optional)
+wl-clipboard                   # phone handoff (optional)
+v4l-utils                      # webcam
+superwhisper-bin               # superwhisper-panel plugin (omarchy repo)
+# Optional, not installed on Omarchy-Air: android-tools scrcpy (phone: mirror/ADB), npm esbuild (launcher extensions)

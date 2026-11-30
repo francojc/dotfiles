@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# omarchy-dotfiles: manage Omarchy config tracked in ~/.dotfiles.
+#
+#   stow [-n]                 link omarchy + omarchy-host-<host> packages (Stow, --no-folding)
+#   capture [--host] <path>   move a live file into the package and restow
+#   plugins [-n] [--pin]      install missing plugins from omarchy-meta/plugins.tsv; report drift
+#   plugins --capture         rewrite plugins.tsv from installed plugins
+#   copy status|push|pull|pull-missing  sync copy-mode files (omarchy-meta/copy.list) both ways
+#   packages [-n]             install omarchy-meta/packages.{pacman,aur}.txt
+#   doctor                    read-only health check
+set -euo pipefail
+
+DOT=${DOTFILES:-$HOME/.dotfiles}
+META=$DOT/omarchy-meta
+HOST=$(hostname)
+PLUGDIR=$HOME/.config/omarchy/plugins
+TSV=$META/plugins.tsv
+COPYLIST=$META/copy.list
+PKGS=("omarchy" "omarchy-host-$HOST")
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'WARN: %s\n' "$*" >&2; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+# Print non-comment, non-blank lines of a file.
+rows() {
+  grep -v -E '^\s*(#|$)' "$1" || true
+}
+
+pkg_args() {
+  local p
+  for p in "${PKGS[@]}"; do
+    if [[ -d $DOT/$p ]]; then printf '%s\n' "$p"; fi
+  done
+}
+
+cmd_stow() {
+  local flag=()
+  if [[ ${1:-} == -n ]]; then flag=(-n -v); fi
+  local pk
+  mapfile -t pk < <(pkg_args)
+  stow "${flag[@]}" --no-folding -d "$DOT" -t "$HOME" "${pk[@]}"
+}
+
+cmd_capture() {
+  local pkg=omarchy
+  if [[ ${1:-} == --host ]]; then
+    pkg="omarchy-host-$HOST"
+    shift
+  fi
+  local src=${1:?path required}
+  src=$(realpath -s -- "$src")
+  [[ $src == "$HOME"/* ]] || die "path must be under \$HOME"
+  [[ -f $src && ! -L $src ]] || die "not a regular file (already linked?): $src"
+  local rel=${src#"$HOME"/}
+  local dest=$DOT/$pkg/$rel
+  [[ ! -e $dest ]] || die "already in repo: $dest"
+  mkdir -p "$(dirname "$dest")"
+  mv -- "$src" "$dest"
+  cmd_stow
+  say "captured: $rel -> $pkg"
+}
+
+cmd_plugins() {
+  local dry=0 pin=0 capture=0 a
+  for a in "$@"; do
+    case $a in
+      -n) dry=1 ;;
+      --pin) pin=1 ;;
+      --capture) capture=1 ;;
+      *) die "unknown arg $a" ;;
+    esac
+  done
+
+  if ((capture)); then
+    local tmp d
+    tmp=$(mktemp)
+    for d in "$PLUGDIR"/*/; do
+      d=${d%/}
+      [[ -e $d/.git ]] || continue
+      printf '%s\t%s\t%s\n' "$(basename "$d")" "$(git -C "$d" remote get-url origin)" "$(git -C "$d" rev-parse HEAD)" >>"$tmp"
+    done
+    {
+      printf '# dir\tgit-url\tcommit  (regenerate: omarchy-dotfiles plugins --capture)\n'
+      sort "$tmp"
+    } >"$TSV"
+    rm -f "$tmp"
+    say "wrote $TSV"
+    return 0
+  fi
+
+  [[ -f $TSV ]] || die "missing $TSV"
+  local changes=0 dir url commit path head
+  while IFS=$'\t' read -r dir url commit; do
+    path=$PLUGDIR/$dir
+    if [[ ! -e $path ]]; then
+      changes=1
+      if ((dry)); then
+        say "would install: $dir ($url)"
+        continue
+      fi
+      say "installing: $dir"
+      omarchy plugin add "$url" --yes
+      if [[ ! -e $path/.git ]]; then
+        warn "$dir not found at $path after install"
+        continue
+      fi
+      git -C "$path" reset --hard "$commit" >/dev/null 2>&1 || warn "$dir: could not pin to $commit"
+      continue
+    fi
+    if [[ ! -e $path/.git ]]; then
+      say "skip (not git): $dir"
+      continue
+    fi
+    if [[ -n $(git -C "$path" status --porcelain) ]]; then
+      warn "$dir: dirty worktree, not touching"
+      continue
+    fi
+    head=$(git -C "$path" rev-parse HEAD)
+    if [[ $head != "$commit" ]]; then
+      changes=1
+      if ((pin && !dry)); then
+        git -C "$path" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$path" fetch --quiet origin
+        git -C "$path" reset --hard "$commit" >/dev/null
+        say "pinned: $dir -> ${commit:0:7}"
+      else
+        say "drift: $dir installed ${head:0:7}, pinned ${commit:0:7} (--pin moves to pin; --capture accepts installed)"
+      fi
+    fi
+  done < <(rows "$TSV")
+  if ((!changes)); then say "all plugins present and pinned: no changes"; fi
+  return 0
+}
+
+cmd_copy() {
+  local mode=${1:-status} e live repo ts bk rc=0
+  ts=$(date +%Y%m%d-%H%M%S)
+  bk=$HOME/.local/state/omarchy-dotfiles/backups/$ts
+  while IFS= read -r e; do
+    live=$HOME/$e
+    repo=$META/copy/$e
+    case $mode in
+      status)
+        if [[ ! -e $repo && ! -e $live ]]; then
+          say "missing both: $e"; rc=1
+        elif [[ ! -e $live ]]; then
+          say "missing live: $e (pull to install)"; rc=1
+        elif [[ ! -e $repo ]]; then
+          say "missing repo: $e (push to track)"; rc=1
+        elif diff -rq "$repo" "$live" >/dev/null 2>&1; then
+          say "same:    $e"
+        else
+          say "differs: $e (push = live->repo, pull = repo->live)"; rc=1
+        fi
+        ;;
+      push)
+        [[ -e $live ]] || { warn "no live $e"; continue; }
+        mkdir -p "$(dirname "$repo")"
+        rm -rf "$repo"
+        cp -a "$live" "$repo"
+        say "pushed: $e"
+        ;;
+      pull)
+        [[ -e $repo ]] || { warn "no repo copy $e"; continue; }
+        if [[ -e $live ]] && ! diff -rq "$repo" "$live" >/dev/null 2>&1; then
+          mkdir -p "$bk/$(dirname "$e")"
+          cp -a "$live" "$bk/$e"
+          say "backup: $bk/$e"
+        fi
+        mkdir -p "$(dirname "$live")"
+        rm -rf "$live"
+        cp -a "$repo" "$live"
+        say "pulled: $e"
+        ;;
+      pull-missing)
+        if [[ -e $repo && ! -e $live ]]; then
+          mkdir -p "$(dirname "$live")"
+          cp -a "$repo" "$live"
+          say "pulled missing: $e"
+        fi
+        ;;
+      *) die "copy: status|push|pull|pull-missing" ;;
+    esac
+  done < <(rows "$COPYLIST")
+  return $rc
+}
+
+cmd_packages() {
+  local dry=0
+  if [[ ${1:-} == -n ]]; then dry=1; fi
+  local pac aur
+  mapfile -t pac < <(rows "$META/packages.pacman.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  mapfile -t aur < <(rows "$META/packages.aur.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  if ((dry)); then
+    say "pacman: ${pac[*]}"
+    say "aur:    ${aur[*]}"
+    pacman -T "${pac[@]}" | sed 's/^/MISSING pacman: /' || true
+    pacman -T "${aur[@]}" | sed 's/^/MISSING aur: /' || true
+    return 0
+  fi
+  if ((${#pac[@]})); then sudo pacman -S --needed "${pac[@]}"; fi
+  if ((${#aur[@]})); then yay -S --needed "${aur[@]}"; fi
+  return 0
+}
+
+cmd_doctor() {
+  local bad=0 p f rel u c ce out
+  say "== host: $HOST"
+  say "== omarchy: $(omarchy version 2>/dev/null || echo '?')"
+
+  say "== stow (dry run)"
+  out=$(cmd_stow -n 2>&1 || true)
+  if grep -E -i 'conflict|abort|existing target' <<<"$out"; then bad=1; else say "ok"; fi
+
+  say "== dangling links"
+  out=$(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" -xtype l 2>/dev/null || true)
+  if [[ -n $out ]]; then sed 's/^/BROKEN: /' <<<"$out"; bad=1; else say "none"; fi
+
+  say "== detached tracked files (live is a regular file where repo expects a link)"
+  local found=0
+  for p in "${PKGS[@]}"; do
+    [[ -d $DOT/$p ]] || continue
+    while IFS= read -r f; do
+      rel=${f#"$DOT/$p/"}
+      if [[ -e $HOME/$rel && ! -L $HOME/$rel ]]; then
+        say "DETACHED: $rel"
+        found=1
+      fi
+    done < <(find "$DOT/$p" -type f)
+  done
+  if ((found)); then bad=1; else say "none"; fi
+
+  say "== untracked files in tracked locations"
+  for u in "$HOME/.config/hypr" "$HOME/.config/omarchy/hooks"; do
+    find "$u" -type f ! -name '*.bak*' ! -name '*.sample' ! -name '*backup*' 2>/dev/null | sed 's/^/untracked: /' || true
+  done
+
+  say "== copy-mode files"
+  cmd_copy status || bad=1
+
+  say "== plugins"
+  cmd_plugins -n || bad=1
+
+  say "== plugin runtime deps"
+  for c in gws node doubletake jq socat python3 v4l2-ctl kdeconnect-cli; do
+    if command -v "$c" >/dev/null 2>&1; then say "ok: $c"; else say "MISSING: $c"; bad=1; fi
+  done
+  if command -v node >/dev/null 2>&1; then
+    if [[ $(node -p 'process.versions.node.split(".")[0]') -lt 22 ]]; then say "node < 22 (launcher extensions need 22+)"; bad=1; fi
+  fi
+
+  say "== hyprland"
+  ce=$(hyprctl configerrors 2>/dev/null | tr -d '[:space:]' || true)
+  if [[ -z $ce ]]; then say "no config errors"; else say "config errors: $ce"; bad=1; fi
+
+  if ((bad)); then say "RESULT: issues found"; else say "RESULT: clean"; fi
+  return $bad
+}
+
+case ${1:-help} in
+  stow) shift; cmd_stow "$@" ;;
+  capture) shift; cmd_capture "$@" ;;
+  plugins) shift; cmd_plugins "$@" ;;
+  copy) shift; cmd_copy "$@" ;;
+  packages) shift; cmd_packages "$@" ;;
+  doctor) cmd_doctor ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac
