@@ -234,15 +234,15 @@ previewers = [
 ]
 
 # Git status integration - prepend to check git BEFORE other fetchers
-[[plugin.prepend_fetchers]]
-group = "git"
-url   = "*"
-run   = "git"
-
-[[plugin.prepend_fetchers]]
-group = "git"
-url   = "*/"
-run   = "git"
+# [[plugin.prepend_fetchers]]
+# group = "git"
+# url   = "*"
+# run   = "git"
+#
+# [[plugin.prepend_fetchers]]
+# group = "git"
+# url   = "*/"
+# run   = "git"
 
 [input]
 cursor_blink = true
