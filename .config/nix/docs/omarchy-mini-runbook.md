@@ -44,6 +44,21 @@ Status legend: `[x]` done, `[ ]` pending, `[~]` needs a decision first.
 - Image is the official aarch64 Omarchy on the `edge` channel. `omarchy update` snapshots first.
 - The VM drive must be APFS. Do not unplug an external drive while it runs.
 
+### try-omarchy: Mesa hold (active since 2026-11-30)
+
+- **Symptom:** Omarchy logo at boot, then a black screen. Hyprland and the shell run (SSH works), but every GL frame is empty (`grim` captures one colour).
+- **Cause:** Mesa 26.3 reads a VirGL capability bit the Mac app sets as "host answers GBM queries"; the Mac can't, and the guest's GL context dies ([try-omarchy#470](https://github.com/omacom/try-omarchy/issues/470)). Fixed host-side in [PR #475](https://github.com/omacom/try-omarchy/pull/475), merged 2026-11-26, not in v1.4.1.
+- **Workaround in place on `Omarchy-Mini`:**
+  - `mesa 1:26.2.7-1`, rebuilt from Snapper snapshot #2 (scripts and package in `~/simon-mesa-restore/`).
+  - `IgnorePkg = mesa` under `[options]` in `/etc/pacman.conf`. `omarchy update` keeps it; `omarchy refresh pacman`, channel switches and `omarchy reinstall` drop it.
+  - Pacman guard `/etc/pacman.d/hooks/00-hold-mesa.hook` (+ `/usr/local/bin/omarchy-hold-mesa-guard`) aborts any transaction that would upgrade Mesa while 26.2.7 is installed.
+- **Undo, in this order, once a Try Omarchy release after v1.4.1 ships:**
+  1. Update the Mac app and relaunch.
+  2. `sudo rm /etc/pacman.d/hooks/00-hold-mesa.hook /usr/local/bin/omarchy-hold-mesa-guard`
+  3. Remove the `IgnorePkg = mesa` line from `/etc/pacman.conf`.
+  4. `omarchy update`, reboot, confirm the desktop draws. Then delete `~/simon-mesa-restore/`.
+- **If black again:** SSH in and `sudo pacman -U ~/simon-mesa-restore/out/mesa-1:26.2.7-1-aarch64.pkg.tar.zst`.
+
 ## 2. Design principles (why this shape)
 
 1. **Plain imports over option flags.** A host picks profiles and roles by listing files. Nothing in the flake needs `custom.features.*` plumbing across three module systems (nix-darwin, NixOS, standalone HM). This is the smaller, easier-to-verify change on a branch you are still experimenting on.
