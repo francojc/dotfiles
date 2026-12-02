@@ -37,3 +37,5 @@ xdg-mime default io.omapdf.desktop application/epub+zip
 xdg-mime query default application/pdf
 xdg-mime query default application/epub+zip
 ```
+
+
