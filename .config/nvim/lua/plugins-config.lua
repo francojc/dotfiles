@@ -863,6 +863,12 @@ local function load(name, fn)
 	end
 end
 
+-- Obsidian additional syntax features require 'conceallevel' to be set to 1 or 2, but you have 'conceallevel' set to
+--  '0'.
+-- See https://github.com/epwalsh/obsidian.nvim/issues/286 for more details.
+-- If you don't want Obsidian's additional UI features, you can disable them and suppress this warning by setting 'ui
+-- .enabled = false' in your Obsidian nvim config.
+
 local obsidian_workspaces = {
 	{ name = "Notes", path = "~/Projects/obsidian/notes/" },
 	{ name = "Personal", path = "~/Projects/obsidian/personal/" },
