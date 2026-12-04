@@ -1,6 +1,6 @@
 # DOTFILES
 
-This repository contains my personal dotfiles for configuring my development environment on MacOS/ NixOS.
+This repository contains my personal dotfiles for configuring my development environment on MacOS/ NixOS/ Omarchy Linux (Mac and VM).
 
 > [!NOTE]
 > Before applying the new configurations, it's a good idea to back up your existing dotfiles. You can do this by renaming them or moving them to a backup directory.

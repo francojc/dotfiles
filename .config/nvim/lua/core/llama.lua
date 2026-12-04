@@ -9,6 +9,7 @@
 -- and prompt with Neovim's own inputsecret() (uses the Neovim TUI, so it does
 -- not fight pinentry-tty for the terminal). Set vim.g.llama_skip_pass = true
 -- to fall back to $LLAMA_API_KEY only.
+--
 local function pass_secret(name)
 	if vim.g.llama_skip_pass then
 		return nil
@@ -88,7 +89,7 @@ vim.g.llama_config = {
 	-- Server connection
 	endpoint_fim = "http://100.101.38.4:8080/infill",
 	api_key = llama_api_key,
-	model_fim = "qwen2.5-coder-fim-0.5b", -- Trade-off for the Qwen3.6 A3B model.
+	model_fim = "qwen2.5-coder-fim-0.5b",
 	-- Disable llama.vim instruction-editing mappings (FIM-only settings)
 	keymap_inst_trigger = "",
 	keymap_inst_rerun = "",
