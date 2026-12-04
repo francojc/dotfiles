@@ -10,8 +10,8 @@ vim.g.loaded_python3_provider = 0
 
 ---| Completion ----------------------------------
 -- copilot.vim is the default inline completion (keymaps bound after blink.cmp).
--- llama.vim (local llama.cpp FIM) stays installed but starts disabled.
 require("core.copilot").pre_load()
+-- llama.vim (local llama.cpp FIM) stays installed but starts disabled.
 require("core.llama")
 
 ---| Active Theme (read before plugin loading) ------------
