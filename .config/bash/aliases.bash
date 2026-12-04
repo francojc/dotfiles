@@ -1,6 +1,7 @@
 # --- ALIASES (bash port of home/shell/aliases.zsh) ---
 # Sourced from ~/.bashrc. Mac-only aliases (iCloud, Google Drive, darwin-rebuild,
 # nixos-rebuild) are left out; Omarchy-only differences are noted inline.
+# Linux shims for macOS command names live in PLATFORM SHIMS at the bottom.
 
 # --- META ALIASES ---
 alias gaclp='gaa && pi-commit && gpl && gp' # Git add, commit, pull, and push
@@ -115,7 +116,7 @@ alias kss='ketch search --scrape --max-chars 8000 --trim'
 alias kc='ketch code -b github'
 alias kd='ketch docs --tokens 6000'
 alias ksc='ketch scrape'
-alias kx='pbpaste | ketch extract' # clipboard HTML -> markdown (pbpaste -> wl-paste, see .bashrc)
+alias kx='pbpaste | ketch extract' # clipboard HTML -> markdown (see PLATFORM SHIMS)
 alias kdr='ketch doctor'
 alias kcr='ketch crawl'
 
@@ -130,8 +131,27 @@ alias hmnews='home-manager news --flake $HOME/.dotfiles/.config/nix#$(hostname)'
 alias last='fc -ln -1'
 alias lastrun='fc -e -'
 
-# macOS clipboard names used by the shared aliases map to Wayland tools on Omarchy.
-if command -v wl-copy &>/dev/null; then
-  alias pbcopy='wl-copy'
-  alias pbpaste='wl-paste'
+# --- PLATFORM SHIMS (Linux) ---
+# macOS command names mapped onto Linux tools for interactive use. Each shim is
+# guarded: if the tool is missing, the name stays undefined.
+if [[ $OSTYPE == linux* ]]; then
+  # Clipboard: Wayland first, X11 fallback.
+  if command -v wl-copy &>/dev/null; then
+    alias pbcopy='wl-copy'
+    alias pbpaste='wl-paste --no-newline' # pbpaste adds no trailing newline
+  elif command -v xclip &>/dev/null; then
+    alias pbcopy='xclip -selection clipboard'
+    alias pbpaste='xclip -selection clipboard -o'
+  fi
+
+  # open: Omarchy defines this already; fill in only where it's missing.
+  # Loops because xdg-open takes one argument and macOS `open a b` opens both.
+  if ! declare -F open &>/dev/null && command -v xdg-open &>/dev/null; then
+    open() { local f; for f in "$@"; do (xdg-open "$f" &>/dev/null &); done; }
+  fi
+
+  # trash: macOS 15+ ships /usr/bin/trash; gio is the GLib equivalent.
+  if ! command -v trash &>/dev/null && command -v gio &>/dev/null; then
+    alias trash='gio trash'
+  fi
 fi
