@@ -11,6 +11,9 @@ local M = {}
 function M.pre_load()
 	-- Tab is not an accept key; <C-g> is. Keep plugin's Tab map off.
 	vim.g.copilot_no_tab_map = true
+	-- Use bundled language server (1.408.0) instead of npx-fetched latest.
+	-- npx LS 1.577.0 invalidated saved auth across machines (401 on restart).
+	vim.g.copilot_npx = false
 	vim.g.copilot_filetypes = {
 		gitcommit = false,
 	}
