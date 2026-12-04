@@ -4,3 +4,5 @@ level = "undergraduate"
 feedback_language = ""
 formality = "casual"
 language_learning = false
+canvas_base_url = "https://wakeforest.instructure.com/"
+canvas_api_key_command = "pass show API/CANVAS_API_KEY"
