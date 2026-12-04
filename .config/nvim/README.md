@@ -28,6 +28,7 @@ Modular Neovim 0.13+ config using native `vim.pack`, native LSP, and small focus
   - Next / previous: `<C-l>` / `<C-h>` (`<C-h>` falls back to backspace)
   - Request suggestion: `<M-\>`; dismiss: `<C-]>`; alt suggestions: `<M-]>` / `<M-[>`
   - Status / toggle: `:Copilot status`, `:Copilot enable`, `:Copilot disable`; panel: `:Copilot panel`
+  - Language server pinned to the plugin's bundled build (`vim.g.copilot_npx = false` in `lua/core/copilot.lua`). The npx-fetched 1.577.0 server caused sign-in on one machine to revoke another's (`401` on next Neovim start). After a `copilot.vim` update, remove the pin and retest across two machines.
 - `llama.vim` (local llama.cpp FIM) is installed but disabled by default. Opt in with `:LlamaEnable`; `:LlamaToggle`, `:LlamaStatus`.
   - Accept full: `<C-g>` (same key as Copilot). Only one of Copilot or llama is enabled at a time.
 
