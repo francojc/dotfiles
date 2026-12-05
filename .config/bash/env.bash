@@ -39,3 +39,8 @@ export KETCH_CONFIG="$HOME/.config/ketch/config.json"
 export FZF_DEFAULT_COMMAND="rg --files"
 
 _path_front "$HOME/.bin"
+
+# --- Android SDK (one-step; see .specs/001-cli-dev-environment.md §7.2) ---
+# Append, never prepend: SDK platform-tools/adb is x86-64; /usr/bin/adb must win.
+export ANDROID_HOME="$HOME/Android/Sdk"
+PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"
