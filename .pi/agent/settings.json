@@ -1,14 +1,14 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "claude-code",
-  "defaultModel": "claude-haiku-5-5",
+  "defaultModel": "default",
   "defaultTools": [
     "+codemode"
   ],
   "collapseChangelog": true,
   "quietStartup": true,
   "enableInstallTelemetry": false,
-  "defaultThinkingLevel": "low",
+  "defaultThinkingLevel": "medium",
   "theme": "dark",
   "externalEditor": "nvim",
   "hideThinkingBlock": true,
@@ -29,6 +29,9 @@
     "npm:pi-web-access",
     "https://github.com/earendil-works/pi-claude-code"
   ],
+  "extensions": [
+    "-extensions/omarchy/extensions/web-search.ts"
+  ],
   "enabledModels": [],
   "defaultProjectTrust": "ask",
   "doubleEscapeAction": "tree",
@@ -45,3 +48,4 @@
     "reasoningDrops": true
   }
 }
+
