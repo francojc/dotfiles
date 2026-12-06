@@ -1,1 +1,0 @@
-/home/jeridf/omarchy/default/agents/pi/extensions/backdrop.ts

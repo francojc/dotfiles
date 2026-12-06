@@ -76,33 +76,25 @@ __pycache__/
 .aider.input*
 .aider.tags*
 
-# Pi coding agent
-
-.pi/agent/PI-INVENTORY.local.md
-.pi/agent/auth.json
-.pi/agent/auto-session-name.json
-.pi/agent/cache/
-.pi/agent/crashes.json
-.pi/agent/google-workspace/
-.pi/agent/install/
-.pi/agent/models-store.json
-.pi/agent/pi-crash.log
-.pi/agent/pi-tui-crash.log
-.pi/agent/pi-guide-autoupdate-state.json
-.pi/agent/pi-guide-autoupdate.lock
-.pi/agent/pi-guide-maintainer.log
-.pi/agent/pi-last-notification.json
-.pi/agent/pi-typesafe/
-.pi/agent/pi-waiting-events.jsonl
-.pi/agent/sessions/*
-.pi/agent/web-search-cache/
-.pi/agent/themes/
-.pi/agent/trust.json
+# Pi coding agent: allowlist. Everything in ~/.pi/agent is runtime state
+# (auth, sessions, caches, npm/, git/) unless re-included below.
+.pi/agent/*
+!.pi/agent/AGENTS.md
+!.pi/agent/PI-GUIDE.md
+!.pi/agent/extensions/
+!.pi/agent/keybindings.json
+!.pi/agent/models.json
+!.pi/agent/session-sync.json
+!.pi/agent/settings.json
+!.pi/agent/skills/
+!.pi/agent/web-search.json
+# Installed by Omarchy (omarchy-agent-pi-defaults, -skills-link) and herdr.
+.pi/agent/extensions/omarchy
+.pi/agent/extensions/herdr-agent-state.ts
+.pi/agent/skills/omarchy*
 .pi/models/
 
 /.config/ketch/config.json
-.pi/agent/fff/
-.pi/agent/bin/*
 
 # ----------------------------------------------------------
 # Omarchy packages (omarchy/, omarchy-host-*/, omarchy-meta/)

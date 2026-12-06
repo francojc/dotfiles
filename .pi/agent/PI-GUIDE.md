@@ -6,6 +6,7 @@ Living guide for Jerid's Pi setup. Maintained by `/skill:pi-guide-maintainer`.
 
 - Canonical file: `~/.pi/agent/PI-GUIDE.md`
 - Dotfiles file: `~/.dotfiles/.pi/agent/PI-GUIDE.md`
+- Stow layout: only config is tracked (allowlist in `.gitignore`). `npm/`, `git/`, sessions, and other state are real dirs in `~/.pi/agent`. Omarchy installs `extensions/omarchy` and `skills/omarchy*` (`omarchy-agent-pi-defaults`, `omarchy-agent-skills-link`); herdr installs `extensions/herdr-agent-state.ts`. Feature backlog: `~/.dotfiles/plans/pi-feature-backlog.md`.
 - This file is shared, curated context. Update it only for durable behavior, commands, configuration, or gotchas.
 - Machine-local package versions, model configuration, theme, and extension inventory live in ignored `~/.pi/agent/PI-INVENTORY.local.md`.
 - `pi-guide-autoupdate.ts` refreshes local inventory at interactive startup. Set `PI_GUIDE_AUTOUPDATE=0` to disable it.
@@ -43,6 +44,7 @@ Package inventory and resolved versions are machine-local. See `~/.pi/agent/PI-I
 | --- | --- |
 | `pi-caveman` | Terse output modes and status indicator. |
 | `pi-btw` | Parallel side conversations in overlay, with handoff back to main session. |
+| `pi-vim` | Vim modal prompt editing (INSERT/NORMAL/VISUAL/V-LINE, text objects, `.` repeat) plus an ex line (`:tree`, `:model`, `:!cmd`). Omarchy `footer.ts` is disabled in `settings.json` so it does not replace the editor. |
 | `@plannotator/pi-extension` | Plan mode, browser-based plan review/annotation, restricted planning phase. |
 | `pi-typesafe` | Jev `typesafe_evaluate` tool, `/typesafe` playground/auth/status commands, and typed API for other extensions. |
 | `@earendil-works/pi-coding-agent` | Runtime API used by local extensions and dynamic model discovery. |
@@ -59,7 +61,6 @@ Loaded from `~/.pi/agent/extensions/`.
 | `pi-guide-autoupdate.ts` | Writes ignored local package, model, and extension inventory. It never edits this shared guide. | Automatic on interactive session start; set `PI_GUIDE_AUTOUPDATE=0` to disable. |
 | `working-indicator.ts` | Custom animated working indicator and rotating status words. | `/indicator [schwa|eye|pulse|bounce|spinner|none|default]` |
 | `pi-notify-switch.ts` | Sends native terminal notifications when Pi is waiting and records TMUX panes for quick switching. | `/waiting`, TMUX `prefix N`, TMUX `prefix C-n` |
-| `vim-editor.ts` | Vim-like normal/insert mode for Pi input editor. Wraps the Omarchy `footer.ts` editor instead of replacing it (last `setEditorComponent` wins otherwise). | Normal: `i I a A o O`, `h j k l w W b B 0 $`, `x D C`, `d/c/y` + `w W b B 0 $`, `dd cc yy`, `p P`, `u`. Visual `v` / Visual Line `V`: motions, `o` swap ends, `y d x c s p P`, linewise `Y D X C S`, case `~ u U`. `ctrl+g` = nvim (built-in). Esc with autocomplete open only closes the menu. |
 | `session-sync/` | Checks trusted SSH destinations and pulls new Pi session transcripts. | `/session-sync-status`, `/session-sync-pull [host]` |
 | `session-sync.json` | Trusted SSH source/destination registry roots for session-sync extension. | Config only. No session data is tracked. |
 | `auto-session-name.ts` | Sets content-derived session display names, then refreshes them with a cheap title model. | `/autoname` |

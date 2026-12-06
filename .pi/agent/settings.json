@@ -23,17 +23,16 @@
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:@juicesharp/rpiv-todo",
     "npm:@plannotator/pi-extension",
-    "npm:pi-btw@0.4.1",
-    "npm:pi-caveman@1.0.7",
+    "npm:pi-btw",
+    "npm:pi-caveman",
     "npm:pi-typesafe",
-    "npm:pi-vim@0.16.0",
+    "npm:pi-vim",
     "npm:pi-web-access",
     "https://github.com/earendil-works/pi-claude-code"
   ],
   "extensions": [
     "-extensions/omarchy/extensions/web-search.ts",
-    "-extensions/omarchy/extensions/footer.ts",
-    "-extensions/vim-editor.ts"
+    "-extensions/omarchy/extensions/footer.ts"
   ],
   "enabledModels": [],
   "defaultProjectTrust": "ask",

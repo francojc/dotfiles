@@ -4,8 +4,7 @@ Register of Pi changelog features worth exploring, with relevance notes and a st
 
 ## Purpose and usage
 
-- Canonical file: `~/.pi/agent/PI-FEATURE-BACKLOG.md`
-- Dotfiles file: `~/.dotfiles/.pi/agent/PI-FEATURE-BACKLOG.md`
+- File: `~/.dotfiles/plans/pi-feature-backlog.md` (not stowed).
 - Source of truth for changes: `~/.npm-global/lib/node_modules/@earendil-works/pi-coding-agent/CHANGELOG.md` (path depends on the install method).
 - Companion docs: `~/.pi/agent/PI-GUIDE.md` covers adopted behavior, this file covers candidates and experiments.
 - Add a new section per release, newest first, when a changelog is reviewed.
