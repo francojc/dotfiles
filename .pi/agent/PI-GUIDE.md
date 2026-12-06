@@ -59,7 +59,7 @@ Loaded from `~/.pi/agent/extensions/`.
 | `pi-guide-autoupdate.ts` | Writes ignored local package, model, and extension inventory. It never edits this shared guide. | Automatic on interactive session start; set `PI_GUIDE_AUTOUPDATE=0` to disable. |
 | `working-indicator.ts` | Custom animated working indicator and rotating status words. | `/indicator [schwa|eye|pulse|bounce|spinner|none|default]` |
 | `pi-notify-switch.ts` | Sends native terminal notifications when Pi is waiting and records TMUX panes for quick switching. | `/waiting`, TMUX `prefix N`, TMUX `prefix C-n` |
-| `vim-editor.ts` | Vim-like normal/insert mode for Pi input editor. | `Esc`, `i`, `a`, `h/j/k/l`, `w`, `b`, `d`, `c`, `p`, `u` in normal mode. |
+| `vim-editor.ts` | Vim-like normal/insert mode for Pi input editor. Wraps the Omarchy `footer.ts` editor instead of replacing it (last `setEditorComponent` wins otherwise). | Normal: `i I a A o O`, `h j k l w W b B 0 $`, `x D C`, `d/c/y` + `w W b B 0 $`, `dd cc yy`, `p P`, `u`. Visual `v` / Visual Line `V`: motions, `o` swap ends, `y d x c s p P`, linewise `Y D X C S`, case `~ u U`. `ctrl+g` = nvim (built-in). Esc with autocomplete open only closes the menu. |
 | `session-sync/` | Checks trusted SSH destinations and pulls new Pi session transcripts. | `/session-sync-status`, `/session-sync-pull [host]` |
 | `session-sync.json` | Trusted SSH source/destination registry roots for session-sync extension. | Config only. No session data is tracked. |
 | `auto-session-name.ts` | Sets content-derived session display names, then refreshes them with a cheap title model. | `/autoname` |

@@ -26,11 +26,14 @@
     "npm:pi-btw@0.4.1",
     "npm:pi-caveman@1.0.7",
     "npm:pi-typesafe",
+    "npm:pi-vim@0.16.0",
     "npm:pi-web-access",
     "https://github.com/earendil-works/pi-claude-code"
   ],
   "extensions": [
-    "-extensions/omarchy/extensions/web-search.ts"
+    "-extensions/omarchy/extensions/web-search.ts",
+    "-extensions/omarchy/extensions/footer.ts",
+    "-extensions/vim-editor.ts"
   ],
   "enabledModels": [],
   "defaultProjectTrust": "ask",
@@ -48,4 +51,3 @@
     "reasoningDrops": true
   }
 }
-
