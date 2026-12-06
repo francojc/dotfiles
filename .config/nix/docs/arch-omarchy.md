@@ -133,7 +133,7 @@ SSH key files keep the `omarchy` nickname (`~/.ssh/id_ed25519_omarchy_*`), so ex
 
 - **Shared**: `roles/default.nix` (`arch` list), `profiles/arch/base.nix`, `lib/packages/arch.nix`.
 - **`native.nix`**: laptop/hardware settings for bare metal. Empty for now.
-- **`vm.nix`**: try-omarchy guest notes. It sets `PROJECTS_DIR` for the shared folder (`/Users/jeridf/Projects` on the Mac, mounted at `/mnt/mac`, linked to `~/Projects`). Keep databases, SQLite WAL and build caches on the guest disk.
+- **`vm.nix`**: try-omarchy guest notes. It sets `PROJECTS_DIR` to `~/Projects`, a plain guest-disk folder of git clones synced via Forgejo. The Mac 9p share (`/mnt/mac`) is retired as of 2026-12-06.
 - **`local.nix`**: per-host manual tweaks, listed last in `homeModules`.
 - Each host gets its own `<host>-global-tools` flake output.
 

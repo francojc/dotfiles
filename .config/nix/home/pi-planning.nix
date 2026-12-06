@@ -3,7 +3,12 @@
 # Replaces the Mac-Minicore crontab documented in the vault at
 # .pi/specs/planning-cron.md. Each unit runs
 #   .pi/scripts/planning-cron.sh <job> [--prune]
-# against the vault that Omarchy-Mini sees through the 9p mount.
+# against the vault clone on the guest disk (~/Projects/obsidian/notes). The
+# script syncs with origin (Forgejo) itself. The Try Omarchy 9p share
+# (/mnt/mac) is not used: the launcher can drop it between boots.
+#
+# Failures are never silent: a missing vault fails ExecStartPre, and any
+# failure triggers pi-planning-notify@ (critical desktop notification).
 #
 # Prerequisites that Nix cannot provide:
 # - `loginctl enable-linger <user>` (run once, needs root) so timers fire with
@@ -15,8 +20,16 @@
   pkgs,
   ...
 }: let
-  vault = "/mnt/mac/obsidian/notes";
   home = config.home.homeDirectory;
+  vault = "${home}/Projects/obsidian/notes";
+
+  notify = pkgs.writeShellScript "pi-planning-notify" ''
+    unit="$1"
+    /usr/bin/notify-send --urgency=critical --app-name="Pi planning" \
+      "$unit failed" \
+      "journalctl --user -u $unit -n 50" || true
+    echo "pi-planning: $unit failed" >&2
+  '';
 
   # Home Manager services start with a bare PATH. mise shims carry node.
   path = lib.concatStringsSep ":" [
@@ -50,12 +63,14 @@ in {
     lib.nameValuePair "pi-planning-${name}" {
       Unit = {
         Description = "Pi planning ${name} draft";
-        # The vault lives on the Mac-backed 9p mount.
-        RequiresMountsFor = vault;
+        OnFailure = ["pi-planning-notify@%n.service"];
       };
       Service = {
         Type = "oneshot";
-        WorkingDirectory = vault;
+        # Fail (not skip) with a clear message when the vault is missing.
+        ExecStartPre = "${pkgs.bash}/bin/bash -c 'test -f ${vault}/.pi/scripts/planning-cron.sh || { echo \"vault missing: ${vault}\" >&2; exit 1; }'";
+        # "-": let ExecStartPre report a missing vault instead of a bare CHDIR error.
+        WorkingDirectory = "-${vault}";
         Environment = [
           "PATH=${path}"
           "PLANNING_VAULT=${vault}"
@@ -67,7 +82,16 @@ in {
         TimeoutStartSec = "30min";
       };
     })
-  jobs;
+  jobs
+  // {
+    "pi-planning-notify@" = {
+      Unit.Description = "Notify that %i failed";
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${notify} %i";
+      };
+    };
+  };
 
   systemd.user.timers = lib.mapAttrs' (name: job:
     lib.nameValuePair "pi-planning-${name}" {

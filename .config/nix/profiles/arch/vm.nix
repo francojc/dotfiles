@@ -17,10 +17,9 @@
   ...
 }: {
   home.sessionVariables = {
-    # Mac folder shared by try-omarchy: /Users/jeridf/Projects on the host,
-    # mounted at /mnt/mac (9p, cache=readahead) and linked to ~/Projects.
-    # Git works there; keep databases, SQLite WAL, mmap-heavy tools and build
-    # caches on the guest disk (see docs/shared-folder-safety.md upstream).
+    # ~/Projects is a plain folder on the guest disk holding git clones
+    # (synced via Forgejo). The try-omarchy Mac share (/mnt/mac, 9p) is
+    # retired as of 2026-12-06; nothing should depend on it.
     PROJECTS_DIR = "${config.home.homeDirectory}/Projects";
   };
 

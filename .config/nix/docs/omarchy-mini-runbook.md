@@ -39,6 +39,7 @@ Status legend: `[x]` done, `[ ]` pending, `[~]` needs a decision first.
 - VM runs on Hypervisor.framework with QEMU. Disk is a sparse APFS image under `~/Library/Application Support/Try Omarchy/VM/v1`. It takes host space only as the guest fills it.
 - Disk size defaults to 64 GiB. It **can grow but cannot shrink**, so the cap must be set deliberately.
 - Memory defaults to 8 GiB on a Mac with 16 GiB or more. At least 4 GiB always stays with macOS, and memory the guest is not using returns to macOS. Sizing for this 32 GiB machine is in section 3a.
+- **Update 2026-12-06:** the Mac share is retired. `~/Projects` is now a real folder on the guest disk; repos (including `obsidian/notes`) are git clones synced via Forgejo. macOS no longer edits the vault. The planning timers (`home/pi-planning.nix`) run against `~/Projects/obsidian/notes`. The notes below on `/mnt/mac` are historical.
 - One shared Mac folder only: `/Users/jeridf/Projects`. It is mounted at `/mnt/mac` (9p, `cache=readahead`) and linked to `~/Projects` in the guest. Git works; writable `mmap` and SQLite WAL do not. Keep databases, caches, `node_modules`-style build trees and the Nix store on the guest disk.
 - No Vulkan, and video decode is CPU. You have confirmed this is acceptable: no video-heavy work, and the GPU is left to macOS for the local LLM servers (Metal).
 - Image is the official aarch64 Omarchy on the `edge` channel. `omarchy update` snapshots first.
@@ -423,7 +424,7 @@ Free-space target before step 9: about 300 GB for the sparse image, plus a model
 - [ ] Update any nvim config that references `~/Obsidian` (check `~/.config/nvim`; the earlier grep found none in tracked Nix files but did not search Lua).
 - [ ] Leave `.obsidian/` (plugin state) with each vault; that is why the app should not run during the move.
 
-Rationale for `~/Projects`: it is the single shared folder, so notes appear on both OSes. Vaults are plain Markdown plus git, which works over 9p `cache=readahead`. Obsidian's own indexing and any SQLite/WAL state would not, so open the vault from macOS only (the cask is dropped anyway) and edit from Omarchy with nvim.
+(Superseded 2026-12-06: the vault is a guest-disk git clone; see the update in section 1.) Rationale for `~/Projects`: it is the single shared folder, so notes appear on both OSes. Vaults are plain Markdown plus git, which works over 9p `cache=readahead`. Obsidian's own indexing and any SQLite/WAL state would not, so open the vault from macOS only (the cask is dropped anyway) and edit from Omarchy with nvim.
 
 **8b. Zotero.**
 
