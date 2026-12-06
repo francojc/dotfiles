@@ -16,7 +16,7 @@
   custom.services = {
     copilotApi.enable = true;
 
-    # Flagship Qwen3.6-35B-A3B-MTP chat endpoint on :8081
+    # Qwen router on :8081 (default Qwen4-35B-A3B-256K)
     llamaQwen = {
       enable = true;
       scriptPath = "/Users/jeridf/.llama.cpp/scripts/start-llama-qwen.sh";
