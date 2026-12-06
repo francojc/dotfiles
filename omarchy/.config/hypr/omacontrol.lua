@@ -4,13 +4,26 @@
 
 hl.config({
   decoration = {
-    dim_inactive = true,
+    dim_around = 0,
+    dim_modal = false,
+    dim_special = 0,
+    dim_strength = 0.14,
     glow = {
-      enabled = true,
       range = 8,
       render_power = 4,
     },
-    rounding = 10,
+    rounding = 5,
+    shadow = {
+      enabled = true,
+    },
+  },
+})
+
+hl.config({
+  general = {
+    float_gaps = 3,
+    gaps_in = 5,
+    gaps_out = 8,
   },
 })
 
