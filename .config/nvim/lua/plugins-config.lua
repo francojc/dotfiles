@@ -885,7 +885,7 @@ local function setup_obsidian()
 	end
 	require("obsidian").setup({
 		legacy_commands = false,
-		-- ui = { enable = false },
+		ui = { enable = false },
 		checkbox = {
 			order = { " ", "x", "/", "-", ">", "~", "!", "?" },
 		},

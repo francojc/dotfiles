@@ -68,7 +68,7 @@ opt.autoread = true
 opt.foldmethod = "indent"
 opt.foldlevel = 99 -- start with all folds open
 opt.laststatus = 2 -- show statusline always (managed by lualine)
-opt.conceallevel = 1 -- added for `obsidian.nvim` plugin
+opt.conceallevel = 0 -- added for `obsidian.nvim` plugin (2026-12-06: set to 0, trucates text in obsidian notes)
 
 -- Diagnostics
 vim.diagnostic.config({
