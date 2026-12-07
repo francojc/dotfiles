@@ -1,0 +1,440 @@
+#!/usr/bin/env python3
+"""List and check Hyprland keybindings on an Omarchy machine.
+
+Installed under two names (bindcheck is a symlink to this file):
+
+  bindlist   every live binding, grouped by modifier layer and category
+  bindcheck  is a combo free? which keys are free in a layer?
+
+Bindings come from `hyprctl -j binds` (what Hyprland has loaded right now).
+Hyprland 0.57 cannot say what a Lua bind runs, so the command column comes
+from Omarchy's `omarchy-menu-keybindings --records`, which derives it from the
+Lua sources.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections import defaultdict
+
+VERSION = "1.0.0"
+PROG = os.path.basename(sys.argv[0])
+
+# --- modifiers -----------------------------------------------------------
+
+MOD_BITS = {"SHIFT": 1, "CTRL": 4, "ALT": 8, "SUPER": 64}
+MOD_ALIASES = {
+  "SHIFT": "SHIFT",
+  "CTRL": "CTRL", "CONTROL": "CTRL", "CTL": "CTRL",
+  "ALT": "ALT", "MOD1": "ALT", "OPT": "ALT", "OPTION": "ALT",
+  "SUPER": "SUPER", "WIN": "SUPER", "META": "SUPER", "MOD4": "SUPER", "LOGO": "SUPER", "CMD": "SUPER",
+}
+# Display order matches Omarchy's keybindings menu.
+MOD_ORDER = ["SUPER", "SHIFT", "CTRL", "ALT"]
+
+
+def mods_text(mask):
+  return " ".join(m for m in MOD_ORDER if mask & MOD_BITS[m])
+
+
+# --- keys ----------------------------------------------------------------
+
+# XKB keycodes Omarchy binds by code (US layout); see omarchy-menu-keybindings.
+KEYCODE_NAMES = {
+  10: "1", 11: "2", 12: "3", 13: "4", 14: "5", 15: "6", 16: "7", 17: "8", 18: "9", 19: "0",
+  20: "MINUS", 21: "EQUAL", 34: "BRACKETLEFT", 35: "BRACKETRIGHT", 49: "GRAVE",
+  59: "COMMA", 60: "PERIOD", 61: "SLASH", 201: "COPILOT",
+}
+KEY_ALIASES = {
+  "~": "GRAVE", "`": "GRAVE", "TILDE": "GRAVE",
+  "-": "MINUS", "=": "EQUAL", ",": "COMMA", ".": "PERIOD", "/": "SLASH",
+  "[": "BRACKETLEFT", "]": "BRACKETRIGHT", ";": "SEMICOLON", "'": "APOSTROPHE", "\\": "BACKSLASH",
+  "ENTER": "RETURN", "ESC": "ESCAPE", "DEL": "DELETE", "BKSP": "BACKSPACE",
+  "PRTSC": "PRINT", "PRINTSCREEN": "PRINT", "PGUP": "PRIOR", "PAGEUP": "PRIOR",
+  "PGDN": "NEXT", "PAGEDOWN": "NEXT",
+  "MOUSE:272": "LEFT MOUSE BUTTON", "MOUSE:273": "RIGHT MOUSE BUTTON",
+}
+
+
+def platform_key_names():
+  """Omarchy platform key renames, e.g. XF86MonBrightnessUp -> F2 on a MacBook."""
+  names = {}
+  try:
+    with open("/usr/share/omarchy-platform/key-names") as f:
+      for line in f:
+        parts = line.split()
+        if len(parts) == 2:
+          names[parts[0].upper()] = parts[1].upper()
+  except OSError:
+    pass
+  return names
+
+
+PLATFORM_KEYS = platform_key_names()
+
+
+def canon_key(key):
+  """One spelling per physical key, for comparison."""
+  k = key.strip()
+  m = re.fullmatch(r"code:(\d+)", k, re.I)
+  if m:
+    return KEYCODE_NAMES.get(int(m.group(1)), f"CODE:{m.group(1)}")
+  k = k.upper()
+  k = KEY_ALIASES.get(k, k)
+  return PLATFORM_KEYS.get(k, k)
+
+
+def parse_combo(text):
+  """'super+ctrl+x', 'SUPER CTRL + X', 'Super + 4' -> (mask, KEY)."""
+  parts = [p.strip() for p in text.split("+")]
+  if len(parts) == 1 or (parts[-1] == "" and len(parts) == 2):
+    parts = text.split()
+  parts = [p for p in parts if p]
+  if not parts:
+    raise ValueError(f"empty combo: {text!r}")
+  # Modifiers may also be space-separated inside one "+" part ("SUPER CTRL + X").
+  tokens = []
+  for p in parts[:-1]:
+    tokens.extend(p.split())
+  last = parts[-1].split()
+  # "SUPER CTRL X" in the last part: peel modifiers off the front.
+  while len(last) > 1 and last[0].upper() in MOD_ALIASES:
+    tokens.append(last.pop(0))
+  key = " ".join(last)
+  mask = 0
+  for t in tokens:
+    m = MOD_ALIASES.get(t.upper())
+    if not m:
+      raise ValueError(f"unknown modifier {t!r} in {text!r}")
+    mask |= MOD_BITS[m]
+  return mask, canon_key(key)
+
+
+def display_key(raw, canon):
+  """Readable key name: hardware keys and switches keep Hyprland's spelling."""
+  if re.match(r"(?i)xf86|switch:", raw):
+    return PLATFORM_KEYS.get(raw.upper(), raw)
+  return canon
+
+
+def combo_text(mask, key):
+  mods = mods_text(mask)
+  return f"{mods} + {key}" if mods else key
+
+
+# --- sources -------------------------------------------------------------
+
+def run(cmd):
+  try:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
+  except (OSError, subprocess.TimeoutExpired):
+    return ""
+
+
+def load_commands():
+  """{(mask, KEY, description): (kind, command)} from Omarchy's records."""
+  out = {}
+  fallback = {}
+  for line in run(["omarchy-menu-keybindings", "--records"]).splitlines():
+    fields = line.split("\t")
+    if len(fields) < 3 or " → " not in fields[0]:
+      continue
+    combos, desc = fields[0].split(" → ", 1)
+    desc = desc.strip()
+    kind, cmd = fields[1], "\t".join(fields[2:])
+    for combo in combos.strip().split(" / "):
+      combo = combo.strip()
+      if " + " in combo:
+        mods, key = combo.rsplit(" + ", 1)
+      else:
+        mods, key = "", combo
+      try:
+        mask, _ = parse_combo(mods + " + x") if mods else (0, "")
+      except ValueError:
+        continue
+      out[(mask, canon_key(key), desc)] = (kind, cmd)
+      fallback.setdefault((mask, desc), (kind, cmd))
+  return out, fallback
+
+
+def load_binds():
+  raw = run(["hyprctl", "-j", "binds"])
+  if not raw:
+    sys.exit(f"{PROG}: hyprctl returned nothing (is Hyprland running?)")
+  try:
+    binds = json.loads(raw)
+  except ValueError as e:
+    sys.exit(f"{PROG}: could not parse `hyprctl -j binds`: {e}")
+  commands, fallback = load_commands()
+  rows = []
+  for b in binds:
+    raw = f"code:{b['keycode']}" if b.get("keycode") else b.get("key", "")
+    key = canon_key(raw)
+    mask = int(b.get("modmask", 0))
+    desc = b.get("description") or ""
+    kind, cmd = commands.get((mask, key, desc)) or fallback.get((mask, desc)) or ("", "")
+    dispatcher = str(b.get("dispatcher", ""))
+    if not cmd:
+      if dispatcher.startswith("function:"):
+        kind, cmd = "lua", "(Lua function)"
+      elif dispatcher and not dispatcher.startswith("HL.Dispatcher"):
+        kind, cmd = dispatcher, str(b.get("arg", ""))
+    rows.append({
+      "mask": mask,
+      "key": key,
+      "combo": combo_text(mask, display_key(raw, key)),
+      "desc": desc or (f"Device switch {raw.split(':')[1]}" if raw.startswith("switch:") else ""),
+      "kind": kind,
+      "cmd": cmd,
+      "submap": b.get("submap", ""),
+      "category": "Switches" if raw.startswith("switch:") else categorize(raw, desc, cmd),
+    })
+  return rows
+
+
+# --- semantics -----------------------------------------------------------
+
+# WARN: These layer roles are inferred from Omarchy's default bindings
+# (/usr/share/omarchy/default/hypr/bindings/*.lua). Omarchy does not publish
+# them as a formal convention.
+LAYERS = [
+  (64, "SUPER", "Essentials – focus, workspaces, window state, core menus"),
+  (65, "SUPER SHIFT", "Apps & move window – launchers, move to workspace, swap"),
+  (68, "SUPER CTRL", "Shell & system – panels, menus, toggles, big resize"),
+  (72, "SUPER ALT", "Variants – groups, fine resize, tmux, secondary actions"),
+  (69, "SUPER SHIFT CTRL", "Monitors & extra panels – window to monitor"),
+  (73, "SUPER SHIFT ALT", "Quiet & alternate – silent moves, alt apps, workspace to monitor"),
+  (76, "SUPER CTRL ALT", "Info & quick toggles – time, battery, weather, capture"),
+  (77, "SUPER SHIFT CTRL ALT", "Rare – recording variants"),
+]
+NO_SUPER = "Without SUPER – hardware keys, window cycling, app passthrough"
+
+CATEGORIES = [
+  ("Workspaces", r"o\.workspaces|workspace|toggle_special|scratchpad|qconsole"),
+  ("Windows", r"hl\.dsp\.(window|group|layout)|direction =|omarchy-hyprland-window|hominluo\.launcher run cmd:wm-|window|grouped"),
+  ("Capture", r"omarchy-capture|menu\.capture|screenshot|screenrecord|colou?r picker|ocr"),
+  ("Media & hardware", r"^XF86|audio|volume|brightness|touchpad|media|track|monitor|display|eject|lid|switch:"),
+  ("Notifications", r"notification"),
+  ("Shell & system", r"omarchy:(menu|panel|ipc)|omarchy-shell|omarchy-toggle|omarchy-system|omarchy-reminder|omarchy-notification|idle|lock|theme|background|launcher|keybindings|menu"),
+  ("Apps", r"omarchy-launch|uwsm-app|launch-webapp|omacalc|omarchy-agent|omarchy-transcode|tmux"),
+  ("Input & text", r"sendshortcut|universal|input|dictation|superwhisper|select all|zoom|direct input|emoji|character"),
+]
+
+
+def categorize(key, desc, cmd):
+  hay = f"{key}\n{desc}\n{cmd}"
+  for name, pattern in CATEGORIES:
+    if re.search(pattern, hay, re.I | re.M):
+      return name
+  return "Other"
+
+
+def layer_of(mask):
+  for m, label, role in LAYERS:
+    if m == mask:
+      return label, role
+  return "", NO_SUPER
+
+
+# --- output --------------------------------------------------------------
+
+def color_enabled(force_off):
+  if force_off or os.environ.get("NO_COLOR"):
+    return False
+  return bool(os.environ.get("FORCE_COLOR")) or sys.stdout.isatty()
+
+
+class Style:
+  def __init__(self, on):
+    self.on = on
+
+  def __call__(self, code, s):
+    return f"\033[{code}m{s}\033[0m" if self.on else s
+
+
+KEY_ORDER = [str(n) for n in range(1, 10)] + ["0"]
+
+
+def key_sort(row):
+  k = row["key"]
+  if k in KEY_ORDER:
+    return (0, KEY_ORDER.index(k), "")
+  if len(k) == 1:
+    return (1, 0, k)
+  if re.fullmatch(r"F\d+", k):
+    return (2, int(k[1:]), "")
+  return (3, 0, k)
+
+
+def truncate(s, width):
+  s = " ".join(s.split())
+  return s if width <= 0 or len(s) <= width else s[: max(width - 1, 0)] + "…"
+
+
+def print_rows(rows, style, full, widths, dupes, indent="    "):
+  cw, dw = widths
+  term = shutil.get_terminal_size((160, 24)).columns
+  room = 0 if full else term - len(indent) - cw - dw - 6
+  for r in sorted(rows, key=lambda r: (r["mask"], key_sort(r), r["desc"])):
+    mark = style("33", "!") if dupes[(r["mask"], r["key"])] > 1 else " "
+    cmd = truncate(r["cmd"], room) if r["cmd"] else style("2", "(no command reported)")
+    print(f"{indent}{style('1', r['combo'].ljust(cw))} {mark} {truncate(r['desc'], dw).ljust(dw)}  {style('2', cmd)}")
+
+
+def cmd_list(args):
+  rows = [r for r in load_binds() if not r["submap"]]
+  if not args.all:
+    rows = [r for r in rows if r["category"] != "Switches"]
+  if args.layer:
+    want, _ = parse_combo(args.layer + " + X")
+    rows = [r for r in rows if r["mask"] == want]
+  if args.grep:
+    rx = re.compile(args.grep, re.I)
+    rows = [r for r in rows if rx.search(f"{r['combo']}\t{r['desc']}\t{r['cmd']}")]
+  if args.tsv:
+    for r in sorted(rows, key=lambda r: (r["mask"], key_sort(r))):
+      layer, _ = layer_of(r["mask"])
+      print("\t".join([r["combo"], layer or "-", r["category"], r["desc"], r["kind"], " ".join(r["cmd"].split())]))
+    return 0
+  style = Style(color_enabled(args.no_color))
+  dupes = defaultdict(int)
+  for r in load_binds() if (args.layer or args.grep) else rows:
+    if not r["submap"]:
+      dupes[(r["mask"], r["key"])] += 1
+  widths = (max((len(r["combo"]) for r in rows if r["category"] != "Switches"), default=0),
+            min(max((len(r["desc"]) for r in rows), default=0), 40))
+
+  groups = defaultdict(lambda: defaultdict(list))
+  if args.by_category:
+    for r in rows:
+      layer, _ = layer_of(r["mask"])
+      groups[r["category"]][layer or "(no SUPER)"].append(r)
+    order = [c for c, _ in CATEGORIES] + ["Other", "Switches"]
+    for cat in order:
+      if cat not in groups:
+        continue
+      n = sum(len(v) for v in groups[cat].values())
+      print(style("1;34", f"{cat}") + style("2", f"  ({n})"))
+      layer_order = [l for _, l, _ in LAYERS] + ["(no SUPER)"]
+      for layer in layer_order:
+        if layer in groups[cat]:
+          print("  " + style("36", layer))
+          print_rows(groups[cat][layer], style, args.full, widths, dupes)
+      print()
+  else:
+    for r in rows:
+      layer, role = layer_of(r["mask"])
+      groups[(layer, role)][r["category"]].append(r)
+    order = [(l, role) for _, l, role in LAYERS] + [("", NO_SUPER)]
+    for layer, role in order:
+      if (layer, role) not in groups:
+        continue
+      cats = groups[(layer, role)]
+      n = sum(len(v) for v in cats.values())
+      title = f"{layer} – {role.split(' – ', 1)[1]}" if layer else role
+      print(style("1;34", title) + style("2", f"  ({n})"))
+      for cat in [c for c, _ in CATEGORIES] + ["Other", "Switches"]:
+        if cat in cats:
+          print("  " + style("36", cat))
+          print_rows(cats[cat], style, args.full, widths, dupes)
+      print()
+  hidden = "" if args.all else "  Lid/device switches hidden (--all)."
+  print(style("2", f"{len(rows)} bindings.  ! = combo bound more than once.{hidden}  Layer roles are inferred from Omarchy defaults."))
+  return 0
+
+
+# --- bindcheck -----------------------------------------------------------
+
+CANDIDATE_KEYS = (
+  [chr(c) for c in range(ord("A"), ord("Z") + 1)]
+  + KEY_ORDER
+  + ["MINUS", "EQUAL", "BRACKETLEFT", "BRACKETRIGHT", "SEMICOLON", "APOSTROPHE", "GRAVE",
+     "BACKSLASH", "COMMA", "PERIOD", "SLASH",
+     "RETURN", "SPACE", "TAB", "BACKSPACE", "DELETE", "ESCAPE", "HOME", "END", "PRIOR", "NEXT",
+     "LEFT", "RIGHT", "UP", "DOWN", "PRINT"]
+  + [f"F{n}" for n in range(1, 13)]
+)
+
+
+def cmd_check(args):
+  rows = load_binds()
+  style = Style(color_enabled(args.no_color))
+  index = defaultdict(list)
+  for r in rows:
+    index[(r["mask"], r["key"])].append(r)
+
+  if args.free is not None:
+    want, _ = parse_combo(args.free + " + X")
+    layer = mods_text(want) or "(no modifiers)"
+    free = [k for k in CANDIDATE_KEYS if not index.get((want, k))]
+    print(style("1", f"Free in {layer}") + style("2", f"  ({len(free)} of {len(CANDIDATE_KEYS)} common keys)"))
+    print("  " + " ".join(free))
+    if want & MOD_BITS["SUPER"] == 0:
+      print(style("2", "  Without SUPER these keys reach apps; binding them steals them from every app."))
+    return 0
+
+  if not args.combos:
+    print(f"usage: {PROG} COMBO [COMBO ...]   |   {PROG} --free \"SUPER CTRL ALT\"", file=sys.stderr)
+    return 2
+  taken = 0
+  for text in args.combos:
+    try:
+      mask, key = parse_combo(text)
+    except ValueError as e:
+      print(f"{PROG}: {e}", file=sys.stderr)
+      return 2
+    hits = index.get((mask, key), [])
+    combo = combo_text(mask, key)
+    if not hits:
+      print(f"{style('32', 'free ')}  {combo}")
+      continue
+    taken += 1
+    print(f"{style('31', 'TAKEN')}  {combo}")
+    for r in hits:
+      owner = " (launcher)" if "hominluo.launcher" in r["cmd"] else ""
+      where = f" [submap {r['submap']}]" if r["submap"] else ""
+      cmd = " ".join(r["cmd"].split()) or "(no command reported)"
+      print(f"         {r['desc'] or '(no description)'}{owner}{where}")
+      print(style("2", f"         {cmd}"))
+  return 1 if taken else 0
+
+
+def main():
+  check = PROG == "bindcheck" or (len(sys.argv) > 1 and sys.argv[1] == "--check")
+  if len(sys.argv) > 1 and sys.argv[1] == "--check":
+    sys.argv.pop(1)
+  if check:
+    p = argparse.ArgumentParser(
+      prog="bindcheck",
+      description="Check whether Hyprland key combos are already bound. Modifier order, case and separators don't matter: 'super+ctrl+x', 'SUPER CTRL X', 'Ctrl + Super + x'. Number keys match Omarchy's code:10..19 bindings.",
+      epilog="Exit status: 0 all free, 1 at least one taken, 2 usage error.",
+    )
+    p.add_argument("combos", nargs="*", metavar="COMBO")
+    p.add_argument("-f", "--free", metavar="MODS", help="list common keys that are free under MODS, e.g. \"SUPER CTRL ALT\" (use \"\" for no modifiers)")
+    p.add_argument("--no-color", action="store_true")
+    p.add_argument("--version", action="version", version=f"bindcheck {VERSION}")
+    return cmd_check(p.parse_args())
+
+  p = argparse.ArgumentParser(
+    prog="bindlist",
+    description="List live Hyprland keybindings with the command each runs, grouped by modifier layer (Omarchy's semantic use) and category.",
+  )
+  p.add_argument("-c", "--by-category", action="store_true", help="group by category first, then layer")
+  p.add_argument("-l", "--layer", metavar="MODS", help="only one modifier layer, e.g. \"SUPER CTRL\"")
+  p.add_argument("-g", "--grep", metavar="REGEX", help="filter on combo, description or command")
+  p.add_argument("--full", action="store_true", help="don't truncate commands")
+  p.add_argument("-a", "--all", action="store_true", help="include lid/device switch bindings")
+  p.add_argument("--tsv", action="store_true", help="tab-separated: combo, layer, category, description, kind, command")
+  p.add_argument("--no-color", action="store_true")
+  p.add_argument("--version", action="version", version=f"bindlist {VERSION}")
+  return cmd_list(p.parse_args())
+
+
+if __name__ == "__main__":
+  try:
+    sys.exit(main())
+  except BrokenPipeError:
+    sys.exit(0)
