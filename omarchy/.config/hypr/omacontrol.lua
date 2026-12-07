@@ -20,14 +20,6 @@ hl.config({
 })
 
 hl.config({
-  general = {
-    float_gaps = 3,
-    gaps_in = 5,
-    gaps_out = 8,
-  },
-})
-
-hl.config({
   input = {
     sensitivity = 0.14,
   },
