@@ -6,8 +6,8 @@ const EXTENSION_ID = "auto-session-name";
 const CONFIG_PATH = join(getAgentDir(), "auto-session-name.json");
 const DEFAULT_CONFIG: Config = {
   enabled: true,
-  provider: "github-copilot",
-  model: "claude-haiku-5.5",
+  provider: "claude-code",
+  model: "claude-haiku-5-5",
   refreshEveryUserTurns: 4,
   maxTranscriptChars: 6_000,
 };
