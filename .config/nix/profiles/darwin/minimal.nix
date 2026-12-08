@@ -67,6 +67,7 @@
       "betterdisplay" # display management (HiDPI scaling, brightness, virtual screens)
       "bettermouse" # 3rd-party mouse tuning (paid license; self-updates)
       "caffeine" # menu bar keep-awake
+      "dropbox" # cloud storage
       "helium-browser" # browser (ungoogled-chromium)
       "kitty" # terminal; also links /opt/homebrew/bin/{kitty,kitten}. Config: home/kitty.nix
       "orbstack" # Docker/Linux containers
