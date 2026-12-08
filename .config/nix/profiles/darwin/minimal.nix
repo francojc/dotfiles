@@ -73,6 +73,8 @@
       "libreoffice" # office alternative
       "orbstack" # Docker/Linux containers
       "rectangle" # window snapping / keyboard tiling
+      "tailscale-app" # VPN
+      "zoom" # video conferencing
     ];
   };
 }
