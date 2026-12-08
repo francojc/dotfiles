@@ -72,6 +72,7 @@
       "kitty" # terminal; also links /opt/homebrew/bin/{kitty,kitten}. Config: home/kitty.nix
       "orbstack" # Docker/Linux containers
       "rectangle" # window snapping / keyboard tiling
+      "zoom" # video conferencing
     ];
   };
 }
