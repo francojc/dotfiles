@@ -20,6 +20,10 @@
     ../../modules/darwin/copilot-api.nix
     {
       custom.services.copilotApi.enable = true;
+
+      # Open-source tailscaled as a launchd daemon (com.tailscale.tailscaled);
+      # also puts the `tailscale` CLI on PATH. Log in once with `sudo tailscale up`.
+      services.tailscale.enable = true;
     }
   ];
 
