@@ -67,7 +67,11 @@
         export PATH="${config.home.homeDirectory}/.npm-global/bin:$PATH" # npm global
         export PATH="${config.home.homeDirectory}/.orbstack/bin:$PATH" # orbstack
         export PATH="${config.home.homeDirectory}/go/bin:$PATH" # go
-        export PATH="${config.home.homeDirectory}/.local/share/bob/nvim-bin:$PATH" # bob-managed Neovim
+        export PATH="${
+          if pkgs.stdenv.hostPlatform.isDarwin
+          then "${config.home.homeDirectory}/Library/Application Support/bob/nvim-bin"
+          else "${config.home.homeDirectory}/.local/share/bob/nvim-bin"
+        }:$PATH" # bob-managed Neovim (macOS uses Application Support, not XDG)
         export PATH="/usr/local/sbin:$PATH"
 
         # --- ENVIRONMENT VARIABLES ---

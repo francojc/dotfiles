@@ -7,7 +7,7 @@
   system = "aarch64-darwin";
 
   # User configuration
-  username = "francojc";
+  username = "ocean";
   useremail = "francojc@wfu.edu";
 
   # Theme selection for this host

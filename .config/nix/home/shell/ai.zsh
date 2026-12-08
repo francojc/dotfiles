@@ -30,12 +30,15 @@ pi-commit() {
   staged_tree=$(git write-tree) || return 1
   staged_diff=$(git diff --cached --no-ext-diff --no-textconv) || return 1
 
-  # github-copilot is a built-in provider (credentials in
-  # ~/.pi/agent/auth.json), so it resolves under --no-extensions.
+  # claude-code is provided by the pi-claude-code package (installed via
+  # ~/.pi/agent/settings.json). --no-extensions drops it, so load it back
+  # explicitly from the installed checkout.
+  local claude_code_ext="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/git/github.com/earendil-works/pi-claude-code"
   message=$(
     print -r -- "$staged_diff" |
       command pi --print --no-session --no-tools \
-        --no-extensions --no-skills --no-prompt-templates \
+        --no-extensions --extension "$claude_code_ext" \
+        --no-skills --no-prompt-templates \
         --no-context-files --no-approve \
         --provider claude-code --model claude-haiku-5-5 \
         --thinking off \
