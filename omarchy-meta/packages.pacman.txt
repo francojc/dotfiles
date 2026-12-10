@@ -21,4 +21,5 @@ wtype                          # phone handoff (optional)
 wl-clipboard                   # phone handoff (optional)
 v4l-utils                      # webcam
 superwhisper-bin               # superwhisper-panel plugin (omarchy repo)
+rust                           # cargo for omarchy-meta/cargo.txt (mirador)
 # Optional, not installed on Omarchy-Air: android-tools scrcpy (phone: mirror/ADB), npm esbuild (launcher extensions)

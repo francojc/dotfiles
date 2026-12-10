@@ -7,6 +7,8 @@
 #   plugins --capture         rewrite plugins.tsv from installed plugins
 #   copy status|push|pull|pull-missing  sync copy-mode files (omarchy-meta/copy.list) both ways
 #   packages [-n]             install omarchy-meta/packages.{pacman,aur}.txt
+#   cargo [-n]                cargo install missing crates from omarchy-meta/cargo.txt into ~/.local
+#   units [-n]                enable + start systemd user units from omarchy-meta/units.txt
 #   doctor                    read-only health check
 set -euo pipefail
 
@@ -203,6 +205,53 @@ cmd_packages() {
   return 0
 }
 
+# Crates with no aarch64 package anywhere else. --root ~/.local puts the
+# binary in ~/.local/bin (already on PATH) and keeps cargo's install record,
+# so `mirador --update` can update it in place.
+cmd_cargo() {
+  local dry=0 c
+  if [[ ${1:-} == -n ]]; then dry=1; fi
+  [[ -f $META/cargo.txt ]] || { say "no cargo.txt: nothing to do"; return 0; }
+  local crates
+  mapfile -t crates < <(rows "$META/cargo.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  ((${#crates[@]})) || return 0
+  if ! command -v cargo >/dev/null 2>&1; then
+    if ((dry)); then say "would need cargo (rust from packages.pacman.txt): ${crates[*]}"; return 0; fi
+    die "cargo not found: run 'omarchy-dotfiles packages' first (installs rust)"
+  fi
+  local installed
+  installed=$(cargo install --list --root "$HOME/.local" 2>/dev/null | awk '/^[^ ]/{print $1}')
+  for c in "${crates[@]}"; do
+    if grep -qx -- "$c" <<<"$installed"; then
+      say "ok: $c"
+    elif ((dry)); then
+      say "would install: $c"
+    else
+      say "installing: $c (builds from source, a few minutes)"
+      cargo install --locked --root "$HOME/.local" -- "$c"
+    fi
+  done
+  return 0
+}
+
+cmd_units() {
+  local dry=0 u
+  if [[ ${1:-} == -n ]]; then dry=1; fi
+  [[ -f $META/units.txt ]] || { say "no units.txt: nothing to do"; return 0; }
+  if ((!dry)); then systemctl --user daemon-reload; fi
+  while read -r u; do
+    if systemctl --user is-enabled --quiet "$u" 2>/dev/null; then
+      say "ok: $u"
+    elif ((dry)); then
+      say "would enable: $u"
+    else
+      systemctl --user enable --now "$u"
+      say "enabled: $u"
+    fi
+  done < <(rows "$META/units.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  return 0
+}
+
 cmd_doctor() {
   local bad=0 p f rel u c ce out
   say "== host: $HOST"
@@ -242,11 +291,18 @@ cmd_doctor() {
   cmd_plugins -n || bad=1
 
   say "== plugin runtime deps"
-  for c in gws node doubletake jq socat python3 v4l2-ctl kdeconnect-cli; do
+  for c in gws node doubletake jq socat python3 v4l2-ctl kdeconnect-cli mirador vdirsyncer pass; do
     if command -v "$c" >/dev/null 2>&1; then say "ok: $c"; else say "MISSING: $c"; bad=1; fi
   done
   if command -v node >/dev/null 2>&1; then
     if [[ $(node -p 'process.versions.node.split(".")[0]') -lt 22 ]]; then say "node < 22 (launcher extensions need 22+)"; bad=1; fi
+  fi
+
+  say "== user units"
+  if [[ -f $META/units.txt ]]; then
+    while read -r u; do
+      if systemctl --user is-enabled --quiet "$u" 2>/dev/null; then say "ok: $u"; else say "NOT ENABLED: $u"; bad=1; fi
+    done < <(rows "$META/units.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
   fi
 
   say "== hyprland"
@@ -263,6 +319,8 @@ case ${1:-help} in
   plugins) shift; cmd_plugins "$@" ;;
   copy) shift; cmd_copy "$@" ;;
   packages) shift; cmd_packages "$@" ;;
+  cargo) shift; cmd_cargo "$@" ;;
+  units) shift; cmd_units "$@" ;;
   doctor) cmd_doctor ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

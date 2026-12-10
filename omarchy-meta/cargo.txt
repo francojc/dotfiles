@@ -1,0 +1,4 @@
+# Crates installed with `cargo install --locked --root ~/.local` (binaries land in ~/.local/bin).
+# Used for tools with no aarch64 package in pacman, the AUR, or nixpkgs. Needs `rust` (packages.pacman.txt).
+# Install missing: omarchy-dotfiles cargo     Update one: mirador --update (or cargo install --locked --root ~/.local <crate>)
+mirador                        # terminal dashboard; tile: jeridf.mailbox-tasks/scripts/mirador-panel
