@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Sync mailbox.org calendar via vdirsyncer and merge it into one .ics for mirador.
+
+vdirsyncer's filesystem storage keeps one VCALENDAR per event; mirador's
+agenda reads a single file. This concatenates every VEVENT (plus each distinct
+VTIMEZONE) from the given vdir collections into one VCALENDAR, written
+atomically so mirador never reads half a file.
+
+Usage: mirador-calendar-sync [--no-sync] [OUT] [VDIR ...]
+
+On a machine where the pair has never been discovered, vdirsyncer refuses
+to sync and says to run `discover`; this then runs it, answering yes to
+creating the local collection, and syncs again. A fresh install needs no
+manual step. The pair name defaults
+to mailbox_calendar; set MIRADOR_CAL_PAIR to use another.
+"""
+import glob
+import os
+import subprocess
+import sys
+import tempfile
+
+HOME = os.path.expanduser("~")
+args = sys.argv[1:]
+sync = "--no-sync" not in args
+args = [a for a in args if a != "--no-sync"]
+out = os.path.expanduser(args[0]) if args else os.path.join(HOME, ".calendars", "mirador.ics")
+vdirs = [os.path.expanduser(a) for a in args[1:]] or glob.glob(os.path.join(HOME, ".calendars", "mailbox", "*"))
+
+PAIR = os.environ.get("MIRADOR_CAL_PAIR", "mailbox_calendar")
+
+
+def vsync():
+    r = subprocess.run(["vdirsyncer", "sync", PAIR], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True)
+    sys.stdout.write(r.stdout)
+    sys.stderr.write(r.stderr)
+    return r
+
+
+if sync:
+    r = vsync()
+    if r.returncode != 0 and "vdirsyncer discover" in r.stdout + r.stderr:
+        print("first run: discovering %s" % PAIR, file=sys.stderr)
+        # discover asks before creating each local collection; say yes.
+        subprocess.run(["vdirsyncer", "discover", PAIR], input="y\n" * 20, text=True)
+        r = vsync()
+    if r.returncode != 0:
+        print("vdirsyncer failed (%d); merging what is on disk" % r.returncode, file=sys.stderr)
+
+
+def blocks(text, name):
+    """Top-level BEGIN:name ... END:name blocks, as line lists."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    out, cur, depth = [], None, 0
+    for line in lines:
+        if cur is None:
+            if line.strip().upper() == "BEGIN:" + name:
+                cur, depth = [line], 0
+            continue
+        cur.append(line)
+        u = line.strip().upper()
+        if u.startswith("BEGIN:"):
+            depth += 1
+        elif u.startswith("END:"):
+            if depth == 0 and u == "END:" + name:
+                out.append(cur)
+                cur = None
+            else:
+                depth -= 1
+    return out
+
+
+vdirs = [v for v in vdirs if os.path.isdir(v)]
+if not vdirs:
+    # Never write an empty calendar: an agenda that says "clear" when the
+    # sync never worked is worse than one that says it can't read the file.
+    print("no synced collections found; leaving %s untouched" % out, file=sys.stderr)
+    sys.exit(1)
+
+events, zones, seen_tz = [], [], set()
+for vdir in vdirs:
+    for path in sorted(glob.glob(os.path.join(vdir, "*.ics"))):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        for tz in blocks(text, "VTIMEZONE"):
+            tzid = next((l.split(":", 1)[1].strip() for l in tz if l.upper().startswith("TZID")), "")
+            if tzid and tzid not in seen_tz:
+                seen_tz.add(tzid)
+                zones.append(tz)
+        events += blocks(text, "VEVENT")
+
+body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//jeridf//mirador-calendar-sync//EN"]
+for b in zones + events:
+    body += b
+body.append("END:VCALENDAR")
+
+os.makedirs(os.path.dirname(out), exist_ok=True)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(out), prefix=".mirador-", suffix=".ics")
+with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+    f.write("\r\n".join(body) + "\r\n")
+os.chmod(tmp, 0o600)
+os.replace(tmp, out)
+print("%d events from %d collection(s) -> %s" % (len(events), len(vdirs), out))

@@ -335,7 +335,7 @@ Omarchy-specific config lives in separate Stow packages that macOS and NixOS nev
 |---|---|
 | `omarchy/` | Shared across Omarchy machines. Stowed with `--no-folding`. |
 | `omarchy-host-<hostname>/` | Per-machine files (`monitors.lua`, `shell.toml` text size). |
-| `omarchy-meta/` | Not stowed. `plugins.tsv` (pinned plugin commits), `packages.*.txt`, `copy.list` + `copy/` (copy-mode files), `install.sh`. |
+| `omarchy-meta/` | Not stowed. `plugins.tsv` (pinned plugin commits), `packages.*.txt`, `cargo.txt` (crates built into `~/.local/bin`), `units.txt` (systemd user units to enable), `copy.list` + `copy/` (copy-mode files), `install.sh`. |
 
 Helper: `omarchy-dotfiles` (`omarchy/.local/bin`, linked into `~/.local/bin`). Run `omarchy-dotfiles` for usage.
 
@@ -349,7 +349,7 @@ Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it
 2. `git clone <repo> ~/.dotfiles && cd ~/.dotfiles`
 3. Create `omarchy-host-$(hostname)/` if the host has its own `monitors.lua` etc. (copy and `git add` the files you want).
 4. Move any live file that would collide with a tracked one aside (Stow refuses to overwrite; never use `--adopt`).
-5. `omarchy-meta/install.sh -n` (dry run), then `omarchy-meta/install.sh`. It runs packages, Stow, missing copy-mode files, plugins and `doctor`.
+5. `omarchy-meta/install.sh -n` (dry run), then `omarchy-meta/install.sh`. It runs packages, cargo crates, Stow, missing copy-mode files, plugins, user units and `doctor`. The first run builds mirador from source (~1–2 min).
 6. Re-authenticate credentialed plugins (never synced): `gws auth login` for the calendar, AirPlay pairing, KDE Connect pairing, Superwhisper sign-in.
 7. Enable plugins by syncing `shell.json` (`omarchy-dotfiles copy pull`) – `install.sh` only installs missing copies, so pull explicitly when you want the bar layout.
 
@@ -364,6 +364,16 @@ Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it
 | After `omarchy plugin update` | `omarchy-dotfiles plugins --capture`, review the diff, commit |
 | Other machine: apply pinned plugin versions | `omarchy-dotfiles plugins --pin` |
 | Add a plugin | `omarchy plugin add <url> --yes`, then `plugins --capture`, add deps to `omarchy-meta/packages.*.txt` |
+| Update mirador | `mirador --update` (cargo install in `~/.local`) |
+
+## Mirador dashboard
+
+`mirador` (terminal dashboard) is installed by `omarchy-dotfiles cargo` from `omarchy-meta/cargo.txt`: there is no aarch64 package in pacman, the AUR or nixpkgs. Its config, `.config/mirador/config.toml`, is stowed. mirador writes through symlinks, so `w`, `m` and resizing keep the link. Its data (`~/.local/share/mirador`: notes, watchlist, zones, theme picks) stays per machine.
+
+- The **Mailbox Tasks** tile is `scripts/mirador-panel` from the `jeridf.mailbox-tasks` plugin (pinned in `plugins.tsv`). The plugin command uses an absolute `/home/jeridf/...` path because mirador does not expand `~`.
+- The **Agenda** reads `~/.calendars/mirador.ics`, written by `mirador-calendar-sync` (`omarchy/.local/bin`) from the vdirsyncer `mailbox_calendar` pair. The `mirador-calendar-sync.timer` user unit (in `units.txt`) runs it every 15 min. On first run it runs `vdirsyncer discover` itself.
+- Both need `pass` with the `MAILBOX/*` entries and an unlocked GPG key. Neither ever prompts: a locked key shows up as a message in the tile and as a failed unit run.
+- Gotcha: `systemctl --user disable` on a stowed unit **deletes the Stow symlink** (systemd treats it as a linked unit). To turn the timer off, use `systemctl --user stop` + `mask`, or run `omarchy-dotfiles stow` again before re-enabling.
 
 Plugins' own code is never committed; `plugins.tsv` pins URL + commit. Plugin manifests declare no dependencies, so package lists are curated by hand from the plugin READMEs.
 

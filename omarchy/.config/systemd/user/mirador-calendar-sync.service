@@ -1,0 +1,11 @@
+[Unit]
+Description=Sync mailbox.org calendar and merge it for mirador's agenda
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Never prompt for a GPG passphrase from a background unit; fail instead.
+Environment=PASSWORD_STORE_GPG_OPTS=--pinentry-mode=error
+# vdirsyncer and pass come from the Nix profile.
+Environment=PATH=%h/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/mirador-calendar-sync
