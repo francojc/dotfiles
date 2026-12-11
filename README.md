@@ -341,7 +341,7 @@ Helper: `omarchy-dotfiles` (`omarchy/.local/bin`, linked into `~/.local/bin`). R
 
 ## Why some files are "copy mode"
 
-Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it copies themes with `cp -r`, which copies symlinks verbatim and leaves them dangling in `current/theme`. Some plugins (Tableau) also refuse to read a symlinked config. Those files are real files, synced with `omarchy-dotfiles copy status|push|pull`: `.config/omarchy/shell.json`, `.config/omarchy/tableau.toml`, custom themes under `.config/omarchy/themes/`, and Aether blueprints.
+Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it copies themes with `cp -r`, which copies symlinks verbatim and leaves them dangling in `current/theme`. Those files are real files, synced with `omarchy-dotfiles copy status|push|pull`: `.config/omarchy/shell.json`, custom themes under `.config/omarchy/themes/`, and Aether blueprints.
 
 ## Bootstrap a new Omarchy machine
 
@@ -350,7 +350,7 @@ Omarchy rewrites some files with `mv tmp file`, which replaces a symlink, and it
 3. Create `omarchy-host-$(hostname)/` if the host has its own `monitors.lua` etc. (copy and `git add` the files you want).
 4. Move any live file that would collide with a tracked one aside (Stow refuses to overwrite; never use `--adopt`).
 5. `omarchy-meta/install.sh -n` (dry run), then `omarchy-meta/install.sh`. It runs packages, cargo crates, Stow, missing copy-mode files, plugins, user units and `doctor`. The first run builds mirador from source (~1–2 min).
-6. Re-authenticate credentialed plugins (never synced): `gws auth login` for the calendar, AirPlay pairing, KDE Connect pairing, Superwhisper sign-in.
+6. Re-authenticate credentialed plugins (never synced): `gws auth login` for the calendar, KDE Connect pairing, Superwhisper sign-in.
 7. Enable plugins by syncing `shell.json` (`omarchy-dotfiles copy pull`) – `install.sh` only installs missing copies, so pull explicitly when you want the bar layout.
 
 ## Day-to-day

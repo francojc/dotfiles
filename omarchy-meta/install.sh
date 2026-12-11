@@ -45,7 +45,6 @@ cat <<'MSG'
 
 Manual follow-ups (credentials are never synced):
   - Calendar plugin: GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-omarchy-calendar gws auth login  (see plugin README)
-  - AirPlay: pair receivers in the DoubleTake/AirPlay panel; enable avahi-daemon
   - Phone plugin: pair KDE Connect on the phone
   - Superwhisper: sign in
   - Mailbox tasks + calendar: pass needs the MAILBOX/* entries and an unlocked GPG key.

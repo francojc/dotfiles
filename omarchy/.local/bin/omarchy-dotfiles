@@ -291,7 +291,7 @@ cmd_doctor() {
   cmd_plugins -n || bad=1
 
   say "== plugin runtime deps"
-  for c in gws node doubletake jq socat python3 v4l2-ctl kdeconnect-cli mirador vdirsyncer pass; do
+  for c in gws node jq socat python3 kdeconnect-cli mirador vdirsyncer pass; do
     if command -v "$c" >/dev/null 2>&1; then say "ok: $c"; else say "MISSING: $c"; bad=1; fi
   done
   if command -v node >/dev/null 2>&1; then
