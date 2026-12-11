@@ -343,8 +343,10 @@ check_repo() {
 check_links() {
   local out p f rel
   out=$(cmd_stow -n 2>&1 || true)
+  # Regular files in the way are reported below with a better hint; only report other blockers here.
   while IFS= read -r f; do
-    rec links "$f" "stow conflict: live file blocks the link"
+    [[ -f $HOME/$f && ! -L $HOME/$f ]] && continue
+    rec links "$f" "stow conflict: something else occupies the target"
   done < <(sed -n 's/.*over existing target \([^ ]*\) since.*/\1/p' <<<"$out")
   if grep -q -i 'abort' <<<"$out" && ! grep -q 'over existing target' <<<"$out"; then
     rec links stow "$(grep -i -m1 -E 'error|cannot' <<<"$out")"
@@ -694,16 +696,24 @@ cmd_sync() {
   fi
 
   say "### 2/6 stow"
-  relink_same "$dry"
-  if ((dry)); then cmd_stow -n 2>&1 | grep -v 'simulation mode' || true; else cmd_stow && systemctl --user daemon-reload; fi
+  local relink
+  relink=$(relink_same "$dry")
+  [[ -n $relink ]] && say "$relink"
+  if ((dry)); then
+    # Hide conflicts the relink step would already have cleared.
+    cmd_stow -n 2>&1 | grep -v -e 'simulation mode' -e 'would cause conflicts' -e 'All operations aborted' \
+      | grep -v -F -f <(sed -n 's/^would relink: //p' <<<"$relink" | sed 's/^/existing target /;s/$/ since/') || true
+  else
+    cmd_stow && systemctl --user daemon-reload
+  fi
 
   collect_status 0
   say "### 3/6 copy-mode files"
   while IFS=$'\t' read -r e d; do
     [[ -n $e ]] || continue
-    say "-- $e ($d)"
+    say "-- $e ($d)   [diff: - this machine, + repo]"
     if [[ -e $HOME/$e && -e $META/copy/$e ]]; then
-      diff -ru --color=always "$HOME/$e" "$META/copy/$e" | head -60 || true
+      diff -ru --color=always --label "$HOST (live)" --label repo "$HOME/$e" "$META/copy/$e" | head -60 || true
     fi
     if ((!dry)) && [[ $d != "not in repo"* ]] && ask "Replace live with repo copy (backup kept)?"; then
       cmd_copy pull "$e"
@@ -761,8 +771,8 @@ cmd_publish() {
   say "### 2/4 copy-mode files"
   while IFS=$'\t' read -r f d; do
     [[ -n $f && $d != "missing live"* ]] || continue
-    say "-- $f ($d)"
-    if [[ -e $META/copy/$f ]]; then diff -ru --color=always "$META/copy/$f" "$HOME/$f" | head -60 || true; fi
+    say "-- $f ($d)   [diff: - repo, + this machine]"
+    if [[ -e $META/copy/$f ]]; then diff -ru --color=always --label repo --label "$HOST (live)" "$META/copy/$f" "$HOME/$f" | head -60 || true; fi
     if ((!dry)) && ask "Push live copy into the repo?"; then cmd_copy push "$f"; fi
   done < <(items_of copy)
 
