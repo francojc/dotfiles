@@ -18,3 +18,10 @@
 	helper = !/etc/profiles/per-user/francojc/bin/gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = !/etc/profiles/per-user/francojc/bin/gh auth git-credential
+[merge]
+	tool = diffview
+[mergetool "diffview"]
+	cmd = nvim -f -c \"DiffviewOpen\"
+[mergetool]
+	prompt = false
+	keepBackup = false
