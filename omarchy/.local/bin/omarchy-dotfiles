@@ -27,6 +27,8 @@ PLUGDIR=$HOME/.config/omarchy/plugins
 TSV=$META/plugins.tsv
 COPYLIST=$META/copy.list
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-dotfiles
+# Last state this machine and the repo agreed on. Comparing against it tells which side changed.
+BASE=$STATE/base
 PKGS=("omarchy" "omarchy-host-$HOST")
 # Paths `publish` commits and `status` treats as "ours" when checking for a dirty tree.
 REPO_PATHS=(omarchy omarchy-meta "omarchy-host-*" ".config/nix/hosts/Omarchy-*")
@@ -52,6 +54,13 @@ ask() {
   local r
   read -r -p "$1 [y/N] " r </dev/tty || return 1
   [[ $r == [yY]* ]]
+}
+
+# Like ask, but Enter means yes (for the safe, expected choice).
+ask_yes() {
+  local r
+  read -r -p "$1 [Y/n] " r </dev/tty || return 1
+  [[ -z $r || $r == [yY]* ]]
 }
 
 need_tty() {
@@ -110,12 +119,14 @@ plugins_snapshot() {
 
 cmd_plugins() {
   local dry=0 pin=0 capture=0 a
+  local -A sel=()
   for a in "$@"; do
     case $a in
       -n) dry=1 ;;
       --pin) pin=1 ;;
       --capture) capture=1 ;;
-      *) die "unknown arg $a" ;;
+      -*) die "unknown arg $a" ;;
+      *) sel[$a]=1 ;;
     esac
   done
 
@@ -128,6 +139,7 @@ cmd_plugins() {
   [[ -f $TSV ]] || die "missing $TSV"
   local changes=0 dir url commit path head
   while IFS=$'\t' read -r dir url commit; do
+    if ((${#sel[@]})) && [[ -z ${sel[$dir]:-} ]]; then continue; fi
     path=$PLUGDIR/$dir
     if [[ ! -e $path ]]; then
       changes=1
@@ -136,7 +148,7 @@ cmd_plugins() {
         continue
       fi
       say "installing: $dir"
-      omarchy plugin add "$url" --yes
+      omarchy plugin add "$url" --yes || { warn "$dir: install failed"; continue; }
       if [[ ! -e $path/.git ]]; then
         warn "$dir not found at $path after install"
         continue
@@ -178,6 +190,36 @@ copy_same() {
   return 1
 }
 
+# Record $2 as the agreed copy of copy-mode entry $1.
+base_set() {
+  local dst=$BASE/copy/$1
+  mkdir -p "$(dirname "$dst")"
+  rm -rf "$dst"
+  cp -a "$2" "$dst"
+}
+
+# Which side changed copy-mode entry $1 since the last agreement?
+#   same | repo (only repo changed) | local (only this machine) | both | nobase | missing-live | missing-repo | none
+copy_state() {
+  local e=$1 live=$HOME/$1 repo=$META/copy/$1 base=$BASE/copy/$1
+  if [[ ! -e $live && ! -e $repo ]]; then say none; return; fi
+  if [[ ! -e $live ]]; then say missing-live; return; fi
+  if [[ ! -e $repo ]]; then say missing-repo; return; fi
+  if copy_same "$repo" "$live"; then
+    copy_same "$base" "$repo" || base_set "$e" "$repo"
+    say same
+    return
+  fi
+  if [[ ! -e $base ]]; then say nobase; return; fi
+  if copy_same "$base" "$live"; then
+    say repo
+  elif copy_same "$base" "$repo"; then
+    say local
+  else
+    say both
+  fi
+}
+
 cmd_copy() {
   local mode=${1:-status} e live repo ts bk rc=0
   shift || true
@@ -207,6 +249,7 @@ cmd_copy() {
         mkdir -p "$(dirname "$repo")"
         rm -rf "$repo"
         cp -a "$live" "$repo"
+        base_set "$e" "$repo"
         say "pushed: $e"
         ;;
       pull)
@@ -219,12 +262,14 @@ cmd_copy() {
         mkdir -p "$(dirname "$live")"
         rm -rf "$live"
         cp -a "$repo" "$live"
+        base_set "$e" "$repo"
         say "pulled: $e"
         ;;
       pull-missing)
         if [[ -e $repo && ! -e $live ]]; then
           mkdir -p "$(dirname "$live")"
           cp -a "$repo" "$live"
+          base_set "$e" "$repo"
           say "pulled missing: $e"
         fi
         ;;
@@ -352,8 +397,12 @@ check_links() {
     rec links stow "$(grep -i -m1 -E 'error|cannot' <<<"$out")"
   fi
   while IFS= read -r f; do
-    rec links dangling "${f#"$HOME"/}"
-  done < <(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" "$HOME/.config/uwsm" "$HOME/.config/systemd/user" -maxdepth 3 -xtype l 2>/dev/null || true)
+    rec links "${f#"$HOME"/}" "removed from repo (sync prunes the link)"
+  done < <(stale_links)
+  while IFS= read -r f; do
+    rec links "${f#"$HOME"/}" "broken link"
+  done < <(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" "$HOME/.config/uwsm" "$HOME/.config/systemd/user" \
+    -maxdepth 3 -path "$PLUGDIR" -prune -o -xtype l ! -lname "*.dotfiles/omarchy*" -print 2>/dev/null || true)
   for p in "${PKGS[@]}"; do
     [[ -d $DOT/$p ]] || continue
     while IFS= read -r f; do
@@ -367,6 +416,14 @@ check_links() {
       fi
     done < <(find "$DOT/$p" -type f)
   done
+}
+
+# Symlinks into an omarchy* package whose target is gone (file deleted or moved in the repo).
+# Also catches unit enablement links (timers.target.wants/...), which point into the repo by absolute path.
+stale_links() {
+  find "$HOME/.config" "$HOME/.local/bin" -maxdepth 6 \
+    \( -path "$PLUGDIR" -o -name node_modules -o -name .git -o -path "$HOME/.config/chromium" \) -prune \
+    -o -xtype l -lname "*.dotfiles/omarchy*" -print 2>/dev/null || true
 }
 
 # Is $1 (relative to $HOME) a file in one of this host's packages?
@@ -395,36 +452,80 @@ check_uncaptured() {
 }
 
 check_copy() {
-  local e live repo
+  local e
   while IFS= read -r e; do
-    live=$HOME/$e
-    repo=$META/copy/$e
-    if [[ ! -e $live && -e $repo ]]; then
-      rec copy "$e" "missing live (sync pulls it)"
-    elif [[ -e $live && ! -e $repo ]]; then
-      rec copy "$e" "not in repo (publish pushes it)"
-    elif [[ -e $live ]] && ! copy_same "$repo" "$live"; then
-      rec copy "$e" "differs from repo"
-    fi
+    case $(copy_state "$e") in
+      missing-live) rec copy "$e" "missing here (sync pulls it)" ;;
+      missing-repo) rec copy "$e" "not in repo (publish pushes it)" ;;
+      repo) rec copy "$e" "changed in repo (sync pulls it)" ;;
+      local) rec copy "$e" "changed here (publish pushes it)" ;;
+      both) rec copy "$e" "changed here AND in repo (sync/publish asks which wins)" ;;
+      nobase) rec copy "$e" "differs from repo, no sync history (sync/publish asks)" ;;
+    esac
   done < <(rows "$COPYLIST")
+}
+
+# Git plugins installed here, one id per line.
+installed_plugins() {
+  local d
+  for d in "$PLUGDIR"/*/; do
+    d=${d%/}
+    [[ -e $d/.git ]] && basename "$d"
+  done
+  return 0
+}
+
+# Plugins this machine and the repo last agreed on ($BASE/plugins.list). Status keeps it current:
+# pinned+installed joins it, neither-pinned-nor-installed leaves it. So a plugin in the base that
+# is now missing on one side was removed there, not newly added on the other.
+update_plugin_base() {
+  local -A pinned=() inst=() base=()
+  local p
+  mkdir -p "$BASE"
+  while IFS=$'\t' read -r p _; do pinned[$p]=1; done < <(rows "$TSV")
+  while read -r p; do inst[$p]=1; done < <(installed_plugins)
+  if [[ -f $BASE/plugins.list ]]; then
+    while read -r p; do [[ -n $p ]] && base[$p]=1; done <"$BASE/plugins.list"
+  fi
+  for p in "${!pinned[@]}"; do [[ -n ${inst[$p]:-} ]] && base[$p]=1; done
+  for p in "${!base[@]}"; do
+    [[ -z ${pinned[$p]:-} && -z ${inst[$p]:-} ]] && unset "base[$p]"
+  done
+  if ((${#base[@]})); then printf '%s\n' "${!base[@]}" | sort >"$BASE/plugins.list"; else : >"$BASE/plugins.list"; fi
+}
+
+in_plugin_base() {
+  [[ -f $BASE/plugins.list ]] && grep -qxF -- "$1" "$BASE/plugins.list"
 }
 
 check_plugins() {
   local dir url commit path head d
   local -A pinned=()
+  update_plugin_base
   while IFS=$'\t' read -r dir url commit; do
     pinned[$dir]=1
     path=$PLUGDIR/$dir
-    if [[ ! -e $path ]]; then rec plugins "$dir" "pinned but not installed"; continue; fi
+    if [[ ! -e $path ]]; then
+      if in_plugin_base "$dir"; then
+        rec plugins "$dir" "removed here (publish drops the pin)"
+      else
+        rec plugins "$dir" "new in repo (sync installs it)"
+      fi
+      continue
+    fi
     [[ -e $path/.git ]] || continue
     if [[ -n $(git -C "$path" status --porcelain 2>/dev/null) ]]; then rec plugins "$dir" "dirty worktree"; fi
     head=$(git -C "$path" rev-parse HEAD 2>/dev/null || echo '?')
     if [[ $head != "$commit" ]]; then rec plugins "$dir" "installed ${head:0:7}, pinned ${commit:0:7}"; fi
   done < <(rows "$TSV")
-  for d in "$PLUGDIR"/*/; do
-    d=$(basename "$d")
-    [[ -e $PLUGDIR/$d/.git && -z ${pinned[$d]:-} ]] && rec plugins "$d" "installed but not pinned"
-  done
+  while read -r d; do
+    [[ -n ${pinned[$d]:-} ]] && continue
+    if in_plugin_base "$d"; then
+      rec plugins "$d" "removed from repo (sync uninstalls it)"
+    else
+      rec plugins "$d" "new here (publish pins it)"
+    fi
+  done < <(installed_plugins)
   return 0
 }
 
@@ -680,6 +781,54 @@ relink_same() {
   done
 }
 
+# Remove links whose repo file was deleted; stop units first so nothing keeps running orphaned.
+prune_stale() {
+  local dry=$1 f units=() u stale=()
+  mapfile -t stale < <(stale_links)
+  ((${#stale[@]})) || return 0
+  printf 'stale: %s\n' "${stale[@]#"$HOME"/}"
+  ((dry)) && return 0
+  ask_yes "Remove these links (their files were deleted from the repo)?" || return 0
+  for f in "${stale[@]}"; do
+    u=$(basename "$f")
+    [[ $f == "$HOME/.config/systemd/user/"* && $u == *.@(service|timer|socket|path) ]] && units+=("$u")
+  done
+  if ((${#units[@]})); then systemctl --user stop "${units[@]}" 2>/dev/null || true; fi
+  for f in "${stale[@]}"; do
+    rm -f -- "$f"
+    rmdir --ignore-fail-on-non-empty -p "$(dirname "$f")" 2>/dev/null || true
+  done
+  say "pruned ${#stale[@]} link(s)"
+}
+
+# Apply plugin differences in the direction the base says (installs, removals, pins).
+sync_plugins() {
+  local dry=$1 dir d new=() gone=()
+  while IFS=$'\t' read -r dir d; do
+    case $d in
+      "new in repo"*) new+=("$dir") ;;
+      "removed from repo"*) gone+=("$dir") ;;
+      "removed here"*) say "kept removed: $dir (publish drops its pin; or reinstall: omarchy-dotfiles plugins $dir)" ;;
+      "new here"*) say "local only: $dir (publish pins it)" ;;
+      "installed "*) say "drift: $dir $d" ;;
+      *) say "$dir: $d" ;;
+    esac
+  done < <(items_of plugins)
+  if ((dry)); then
+    for dir in "${new[@]}"; do say "would install: $dir"; done
+    for dir in "${gone[@]}"; do say "would remove: $dir"; done
+    return 0
+  fi
+  if ((${#new[@]})) && ask_yes "Install ${new[*]}?"; then cmd_plugins "${new[@]}"; fi
+  for dir in "${gone[@]}"; do
+    ask_yes "Remove $dir (dropped from the repo by the other machine)?" && omarchy plugin remove "$dir" --yes
+  done
+  if items_of plugins | grep -q $'\tinstalled .*, pinned'; then
+    ask_yes "Move drifted plugins to their pins?" && cmd_plugins --pin
+  fi
+  return 0
+}
+
 cmd_sync() {
   local dry=0 e d i
   if [[ ${1:-} == -n ]]; then dry=1; fi
@@ -699,6 +848,7 @@ cmd_sync() {
   local relink
   relink=$(relink_same "$dry")
   [[ -n $relink ]] && say "$relink"
+  prune_stale "$dry"
   if ((dry)); then
     # Hide conflicts the relink step would already have cleared.
     cmd_stow -n 2>&1 | grep -v -e 'simulation mode' -e 'would cause conflicts' -e 'All operations aborted' \
@@ -711,24 +861,25 @@ cmd_sync() {
   say "### 3/6 copy-mode files"
   while IFS=$'\t' read -r e d; do
     [[ -n $e ]] || continue
-    say "-- $e ($d)   [diff: - this machine, + repo]"
+    say "-- $e: $d"
+    case $d in
+      "changed here ("*|"not in repo"*) say "   skipped: this machine's version is newer; publish pushes it"; continue ;;
+    esac
     if [[ -e $HOME/$e && -e $META/copy/$e ]]; then
+      say "   [diff: - $HOST, + repo]"
       diff -ru --color=always --label "$HOST (live)" --label repo "$HOME/$e" "$META/copy/$e" | head -60 || true
     fi
-    if ((!dry)) && [[ $d != "not in repo"* ]] && ask "Replace live with repo copy (backup kept)?"; then
-      cmd_copy pull "$e"
-    fi
+    ((dry)) && continue
+    case $d in
+      "changed in repo"*|"missing here"*)
+        ask_yes "Pull the repo copy (backup kept)?" && cmd_copy pull "$e" ;;
+      *)
+        ask "Conflict: replace this machine's copy with the repo's (backup kept)? No keeps yours for publish" && cmd_copy pull "$e" ;;
+    esac
   done < <(items_of copy)
 
   say "### 4/6 plugins"
-  cmd_plugins -n
-  if ((!dry)) && items_of plugins | grep -q 'pinned but not installed'; then
-    ask "Install missing plugins?" && cmd_plugins
-  fi
-  if ((!dry)) && items_of plugins | grep -q 'installed .*, pinned'; then
-    ask "Move drifted plugins to their pins?" && cmd_plugins --pin
-  fi
-  items_of plugins | grep 'not pinned' | sed 's/^/unpinned (publish to pin): /' || true
+  sync_plugins "$dry"
 
   say "### 5/6 dependencies"
   i=$(items_of deps)
@@ -749,8 +900,41 @@ cmd_sync() {
   cmd_status --no-fetch || true
 }
 
+# Pins follow this machine only where this machine made the change (new here / removed here / drift).
+# Plugins new in the repo or removed from it are the other machine's changes: left for sync.
+publish_plugins() {
+  local dry=$1 dir d url tmp changed=0
+  tmp=$(mktemp)
+  cp "$TSV" "$tmp"
+  while IFS=$'\t' read -r dir d; do
+    case $d in
+      "new here"*)
+        url=$(git -C "$PLUGDIR/$dir" remote get-url origin)
+        say "pin new: $dir"
+        printf '%s\t%s\t%s\n' "$dir" "$url" "$(git -C "$PLUGDIR/$dir" rev-parse HEAD)" >>"$tmp"
+        changed=1 ;;
+      "removed here"*)
+        say "drop pin: $dir"
+        awk -F'\t' -v d="$dir" '$1 != d' "$tmp" >"$tmp.n" && mv "$tmp.n" "$tmp"
+        changed=1 ;;
+      "installed "*)
+        say "move pin: $dir $d"
+        awk -F'\t' -v OFS='\t' -v d="$dir" -v c="$(git -C "$PLUGDIR/$dir" rev-parse HEAD)" '$1 == d {$3 = c} 1' "$tmp" >"$tmp.n" && mv "$tmp.n" "$tmp"
+        changed=1 ;;
+      *) say "left for sync: $dir ($d)" ;;
+    esac
+  done < <(items_of plugins)
+  if ((!changed)); then
+    say "no pin changes from this machine"
+  elif ((!dry)) && ask_yes "Update plugins.tsv?"; then
+    { head -1 "$tmp"; tail -n +2 "$tmp" | sort; } >"$TSV"
+    update_plugin_base
+  fi
+  rm -f "$tmp"
+}
+
 cmd_publish() {
-  local dry=0 f d r tmp
+  local dry=0 f d r
   if [[ ${1:-} == -n ]]; then dry=1; fi
   need_tty publish
   collect_status 1
@@ -770,21 +954,24 @@ cmd_publish() {
 
   say "### 2/4 copy-mode files"
   while IFS=$'\t' read -r f d; do
-    [[ -n $f && $d != "missing live"* ]] || continue
-    say "-- $f ($d)   [diff: - repo, + this machine]"
-    if [[ -e $META/copy/$f ]]; then diff -ru --color=always --label repo --label "$HOST (live)" "$META/copy/$f" "$HOME/$f" | head -60 || true; fi
-    if ((!dry)) && ask "Push live copy into the repo?"; then cmd_copy push "$f"; fi
+    [[ -n $f ]] || continue
+    say "-- $f: $d"
+    case $d in
+      "changed in repo"*|"missing here"*) say "   skipped: the repo's version is newer; sync pulls it"; continue ;;
+    esac
+    if [[ -e $META/copy/$f ]]; then
+      say "   [diff: - repo, + $HOST]"
+      diff -ru --color=always --label repo --label "$HOST (live)" "$META/copy/$f" "$HOME/$f" | head -60 || true
+    fi
+    ((dry)) && continue
+    case $d in
+      "changed here"*|"not in repo"*) ask_yes "Push this machine's copy into the repo?" && cmd_copy push "$f" ;;
+      *) ask "Conflict: overwrite the repo copy with this machine's? No leaves it for sync" && cmd_copy push "$f" ;;
+    esac
   done < <(items_of copy)
 
   say "### 3/4 plugin pins"
-  tmp=$(mktemp)
-  plugins_snapshot "$tmp"
-  if diff -u "$TSV" "$tmp"; then
-    say "plugins.tsv matches installed plugins"
-  elif ((!dry)) && ask "Rewrite plugins.tsv from installed plugins (removes pins for uninstalled ones)?"; then
-    cp "$tmp" "$TSV"
-  fi
-  rm -f "$tmp"
+  publish_plugins "$dry"
 
   say "### 4/4 commit + push"
   (
