@@ -54,12 +54,12 @@
 ## Steps
 
 - [x] **0. Prep**: Mini online; Tailscale SSH from Air works.
-- [ ] **1. Reconcile**: push Mini's 3 commits; pull on Air; `plugins --capture` on Air (launcher pin).
-- [ ] **2. Stale unit**: disable + delete `omarchy-iphone-camera.service` on both hosts.
-- [ ] **3. Capture gaps (Air)**: hypr `autostart.lua`, `looknfeel.lua`, `hyprsunset.conf`; `uwsm/env.d/20-nix`; `lock-designs/Dayline.qml`; `mlx-report-watch.*` (+ `units.txt`); `copy push` for `shell.json`. Small commits.
-- [ ] **4. MVP**: `status`, `peer`, `notify`, timer, `plugin-deps.tsv`, `hosts.txt`, `status.ignore`; `doctor` refactor; `units.txt` gains `omarchy-dotsync.timer`.
-- [ ] **5. Verify MVP** (below), push.
-- [ ] **6. Mini rollout**: `git pull`, `install.sh -n`, then real run. Prereq: GitHub SSH key on Mini for `jeridf.mailbox-tasks` (SSH remote). Re-auth calendar/pass.
+- [x] **1. Reconcile**: push Mini's 3 commits; pull on Air; `plugins --capture` on Air (launcher pin).
+- [x] **2. Stale unit**: disabled + removed `omarchy-iphone-camera.service` on Air (backup in `~/.local/state/omarchy-dotfiles/backups/units/`); Mini never had it.
+- [x] **3. Capture gaps (Air)** (`mlx-report-watch` went to the Air host package + `units.Omarchy-Air.txt`; `shell.json` differed only in formatting, `copy_same` now compares JSON semantically): hypr `autostart.lua`, `looknfeel.lua`, `hyprsunset.conf`; `uwsm/env.d/20-nix`; `lock-designs/Dayline.qml`; `mlx-report-watch.*` (+ `units.txt`); `copy push` for `shell.json`. Small commits.
+- [x] **4. MVP** (+ first cut of `sync`/`publish`; `sync` relinks live files identical to the repo): `status`, `peer`, `notify`, timer, `plugin-deps.tsv`, `hosts.txt`, `status.ignore`; `doctor` refactor; `units.txt` gains `omarchy-dotsync.timer`.
+- [x] **5. Verify MVP**: shellcheck clean, units verify, Air `status` clean, seeded drift detected, peer online/offline paths, notify fires once then stays quiet, timer enabled on Air.
+- [ ] **6. Mini rollout**: `git pull`, `install.sh -n`, then real run. GitHub SSH from Mini confirmed working for `jeridf.mailbox-tasks`. Run `omarchy-dotfiles sync` on Mini (interactive, needs sudo). Re-auth calendar/pass.
 - [ ] **7. Phase 2**: `sync`, `publish`, package triage, menu entry.
 - [ ] **8. Docs**: README Omarchy section; mark `plans/omarchy-dotfiles.md` superseded.
 
