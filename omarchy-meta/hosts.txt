@@ -1,0 +1,3 @@
+# hostname       ssh target (Tailscale MagicDNS)   used by: omarchy-dotfiles peer / notify
+Omarchy-Air      omarchy-air
+Omarchy-Mini     omarchy-mini

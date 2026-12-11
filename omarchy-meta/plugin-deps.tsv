@@ -1,0 +1,8 @@
+# plugin<TAB>commands it needs at runtime. Checked only while the plugin is pinned in plugins.tsv.
+# "*" = always required. Install the packages via packages.{pacman,aur}.txt / cargo.txt.
+*	jq git stow python3
+tmn73.calendar	gws
+io.github.hominluo.launcher	node
+io.github.yassinesawahi.phone	kdeconnect-cli
+io.github.sirjul1337.lock-explorer	socat
+jeridf.mailbox-tasks	mirador vdirsyncer pass

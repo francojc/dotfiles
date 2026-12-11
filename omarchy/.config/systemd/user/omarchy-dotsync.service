@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Omarchy dotfiles drift on this machine and its peer
+After=network-online.target graphical-session.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omarchy-dotfiles notify
+TimeoutStartSec=3min

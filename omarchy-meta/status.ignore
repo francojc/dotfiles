@@ -1,0 +1,7 @@
+# Items `omarchy-dotfiles status` should not report. Glob against the item or "category:item".
+.config/hypr/.luarc.json              # editor noise
+.config/hypr/xdph.conf                # differs per host, written by Omarchy
+.config/hypr/*.bak*
+.config/omarchy/hooks/*.sample        # Omarchy-shipped examples
+.config/omarchy/extensions/omarchy-menu.jsonc   # WARN: pending B1 clobber test; Mini has try-omarchy entries
+.config/systemd/user/omarchy-calendar-sync.*    # written by tmn73.calendar sync/setup

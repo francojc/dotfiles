@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # omarchy-dotfiles: manage Omarchy config tracked in ~/.dotfiles.
 #
+#   status [--json] [--no-fetch]  read-only drift summary (exit 0 clean, 1 needs action, 2 error)
+#   peer [--json] [host]      status of the other Omarchy machine over Tailscale SSH
+#   sync [-n]                 guided pull side: git pull, stow, copy-mode, plugins, deps, units
+#   publish [-n]              guided push side: capture, copy push, plugin pins, commit, push
+#   notify                    status + peer -> desktop notification when something new needs action
 #   stow [-n]                 link omarchy + omarchy-host-<host> packages (Stow, --no-folding)
 #   capture [--host] <path>   move a live file into the package and restow
 #   plugins [-n] [--pin]      install missing plugins from omarchy-meta/plugins.tsv; report drift
 #   plugins --capture         rewrite plugins.tsv from installed plugins
-#   copy status|push|pull|pull-missing  sync copy-mode files (omarchy-meta/copy.list) both ways
+#   copy status|push|pull|pull-missing [entry...]  sync copy-mode files (omarchy-meta/copy.list)
 #   packages [-n]             install omarchy-meta/packages.{pacman,aur}.txt
 #   cargo [-n]                cargo install missing crates from omarchy-meta/cargo.txt into ~/.local
-#   units [-n]                enable + start systemd user units from omarchy-meta/units.txt
-#   doctor                    read-only health check
+#   units [-n]                enable + start user units from omarchy-meta/units{,.<host>}.txt
+#   doctor                    status (no fetch) with version header
 set -euo pipefail
+
+# SSH and systemd sessions start with a bare PATH; Omarchy (dev checkout), stow (Nix) live elsewhere.
+PATH=$HOME/omarchy/bin:$HOME/.local/bin:$HOME/.nix-profile/bin:/usr/local/bin:/usr/bin:/bin:$PATH
 
 DOT=${DOTFILES:-$HOME/.dotfiles}
 META=$DOT/omarchy-meta
@@ -18,15 +26,36 @@ HOST=$(hostname)
 PLUGDIR=$HOME/.config/omarchy/plugins
 TSV=$META/plugins.tsv
 COPYLIST=$META/copy.list
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-dotfiles
 PKGS=("omarchy" "omarchy-host-$HOST")
+# Paths `publish` commits and `status` treats as "ours" when checking for a dirty tree.
+REPO_PATHS=(omarchy omarchy-meta "omarchy-host-*" ".config/nix/hosts/Omarchy-*")
+# Directories where a regular (non-symlink) file means "made locally, not captured yet".
+WATCH=(.config/hypr .config/omarchy/hooks .config/omarchy/extensions .config/omarchy/lock-designs .config/uwsm/env.d)
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
-die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
 
 # Print non-comment, non-blank lines of a file.
 rows() {
+  [[ -f $1 ]] || return 0
   grep -v -E '^\s*(#|$)' "$1" || true
+}
+
+# First column of rows(), trailing comments stripped.
+words() {
+  rows "$1" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}'
+}
+
+ask() {
+  local r
+  read -r -p "$1 [y/N] " r </dev/tty || return 1
+  [[ $r == [yY]* ]]
+}
+
+need_tty() {
+  [[ -t 0 && -t 1 ]] || die "$1 is interactive: run it in a terminal"
 }
 
 pkg_args() {
@@ -63,6 +92,22 @@ cmd_capture() {
   say "captured: $rel -> $pkg"
 }
 
+# Write the plugins.tsv format for installed git plugins to $1.
+plugins_snapshot() {
+  local out=$1 tmp d
+  tmp=$(mktemp)
+  for d in "$PLUGDIR"/*/; do
+    d=${d%/}
+    [[ -e $d/.git ]] || continue
+    printf '%s\t%s\t%s\n' "$(basename "$d")" "$(git -C "$d" remote get-url origin)" "$(git -C "$d" rev-parse HEAD)" >>"$tmp"
+  done
+  {
+    printf '# dir\tgit-url\tcommit  (regenerate: omarchy-dotfiles plugins --capture)\n'
+    sort "$tmp"
+  } >"$out"
+  rm -f "$tmp"
+}
+
 cmd_plugins() {
   local dry=0 pin=0 capture=0 a
   for a in "$@"; do
@@ -75,18 +120,7 @@ cmd_plugins() {
   done
 
   if ((capture)); then
-    local tmp d
-    tmp=$(mktemp)
-    for d in "$PLUGDIR"/*/; do
-      d=${d%/}
-      [[ -e $d/.git ]] || continue
-      printf '%s\t%s\t%s\n' "$(basename "$d")" "$(git -C "$d" remote get-url origin)" "$(git -C "$d" rev-parse HEAD)" >>"$tmp"
-    done
-    {
-      printf '# dir\tgit-url\tcommit  (regenerate: omarchy-dotfiles plugins --capture)\n'
-      sort "$tmp"
-    } >"$TSV"
-    rm -f "$tmp"
+    plugins_snapshot "$TSV"
     say "wrote $TSV"
     return 0
   fi
@@ -134,11 +168,24 @@ cmd_plugins() {
   return 0
 }
 
+# Same content? JSON files compare semantically (Omarchy reformats shell.json).
+copy_same() {
+  local a=$1 b=$2
+  if diff -rq "$a" "$b" >/dev/null 2>&1; then return 0; fi
+  if [[ -f $a && -f $b && $a == *.json ]]; then
+    [[ $(jq -S . "$a" 2>/dev/null) == "$(jq -S . "$b" 2>/dev/null)" ]] && return 0
+  fi
+  return 1
+}
+
 cmd_copy() {
   local mode=${1:-status} e live repo ts bk rc=0
+  shift || true
+  local only=("$@")
   ts=$(date +%Y%m%d-%H%M%S)
-  bk=$HOME/.local/state/omarchy-dotfiles/backups/$ts
+  bk=$STATE/backups/$ts
   while IFS= read -r e; do
+    if ((${#only[@]})) && ! printf '%s\n' "${only[@]}" | grep -qxF -- "$e"; then continue; fi
     live=$HOME/$e
     repo=$META/copy/$e
     case $mode in
@@ -149,7 +196,7 @@ cmd_copy() {
           say "missing live: $e (pull to install)"; rc=1
         elif [[ ! -e $repo ]]; then
           say "missing repo: $e (push to track)"; rc=1
-        elif diff -rq "$repo" "$live" >/dev/null 2>&1; then
+        elif copy_same "$repo" "$live"; then
           say "same:    $e"
         else
           say "differs: $e (push = live->repo, pull = repo->live)"; rc=1
@@ -181,7 +228,7 @@ cmd_copy() {
           say "pulled missing: $e"
         fi
         ;;
-      *) die "copy: status|push|pull|pull-missing" ;;
+      *) die "copy: status|push|pull|pull-missing [entry...]" ;;
     esac
   done < <(rows "$COPYLIST")
   return $rc
@@ -191,8 +238,8 @@ cmd_packages() {
   local dry=0
   if [[ ${1:-} == -n ]]; then dry=1; fi
   local pac aur
-  mapfile -t pac < <(rows "$META/packages.pacman.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
-  mapfile -t aur < <(rows "$META/packages.aur.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  mapfile -t pac < <(words "$META/packages.pacman.txt")
+  mapfile -t aur < <(words "$META/packages.aur.txt")
   if ((dry)); then
     say "pacman: ${pac[*]}"
     say "aur:    ${aur[*]}"
@@ -213,7 +260,7 @@ cmd_cargo() {
   if [[ ${1:-} == -n ]]; then dry=1; fi
   [[ -f $META/cargo.txt ]] || { say "no cargo.txt: nothing to do"; return 0; }
   local crates
-  mapfile -t crates < <(rows "$META/cargo.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  mapfile -t crates < <(words "$META/cargo.txt")
   ((${#crates[@]})) || return 0
   if ! command -v cargo >/dev/null 2>&1; then
     if ((dry)); then say "would need cargo (rust from packages.pacman.txt): ${crates[*]}"; return 0; fi
@@ -234,10 +281,15 @@ cmd_cargo() {
   return 0
 }
 
+# Units for every host plus this host's extras.
+unit_list() {
+  words "$META/units.txt"
+  words "$META/units.$HOST.txt"
+}
+
 cmd_units() {
   local dry=0 u
   if [[ ${1:-} == -n ]]; then dry=1; fi
-  [[ -f $META/units.txt ]] || { say "no units.txt: nothing to do"; return 0; }
   if ((!dry)); then systemctl --user daemon-reload; fi
   while read -r u; do
     if systemctl --user is-enabled --quiet "$u" 2>/dev/null; then
@@ -248,72 +300,465 @@ cmd_units() {
       systemctl --user enable --now "$u"
       say "enabled: $u"
     fi
-  done < <(rows "$META/units.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  done < <(unit_list)
   return 0
 }
 
-cmd_doctor() {
-  local bad=0 p f rel u c ce out
-  say "== host: $HOST"
-  say "== omarchy: $(omarchy version 2>/dev/null || echo '?')"
+# ---------------------------------------------------------------------------
+# status: every check appends "category<TAB>item<TAB>detail" to RECS.
 
-  say "== stow (dry run)"
+RECS=()
+IGNORES=()
+
+load_ignores() {
+  mapfile -t IGNORES < <(words "$META/status.ignore")
+}
+
+rec() {
+  local cat=$1 item=$2 detail=${3:-} pat
+  for pat in "${IGNORES[@]}"; do
+    # shellcheck disable=SC2053 # glob match is intended
+    if [[ $item == $pat || "$cat:$item" == $pat ]]; then return 0; fi
+  done
+  RECS+=("$cat"$'\t'"$item"$'\t'"$detail")
+}
+
+check_repo() {
+  local fetch=$1 counts behind ahead f
+  if ((fetch)); then
+    if ! GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" timeout 30 git -C "$DOT" fetch --quiet 2>/dev/null; then
+      rec repo fetch-failed "could not reach origin"
+    fi
+  fi
+  if counts=$(git -C "$DOT" rev-list --left-right --count '@{u}...HEAD' 2>/dev/null); then
+    read -r behind ahead <<<"$counts"
+    if ((behind)); then rec repo behind "$behind commit(s) to pull"; fi
+    if ((ahead)); then rec repo ahead "$ahead commit(s) not pushed"; fi
+  fi
+  while IFS= read -r f; do
+    rec repo "${f:3}" "uncommitted"
+  done < <(cd "$DOT" && git status --porcelain -- "${REPO_PATHS[@]}" 2>/dev/null)
+}
+
+check_links() {
+  local out p f rel
   out=$(cmd_stow -n 2>&1 || true)
-  if grep -E -i 'conflict|abort|existing target' <<<"$out"; then bad=1; else say "ok"; fi
-
-  say "== dangling links"
-  out=$(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" -xtype l 2>/dev/null || true)
-  if [[ -n $out ]]; then sed 's/^/BROKEN: /' <<<"$out"; bad=1; else say "none"; fi
-
-  say "== detached tracked files (live is a regular file where repo expects a link)"
-  local found=0
+  while IFS= read -r f; do
+    rec links conflict "$f"
+  done < <(grep -E -i 'conflict|abort|existing target' <<<"$out" || true)
+  while IFS= read -r f; do
+    rec links dangling "${f#"$HOME"/}"
+  done < <(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" "$HOME/.config/uwsm" "$HOME/.config/systemd/user" -maxdepth 3 -xtype l 2>/dev/null || true)
   for p in "${PKGS[@]}"; do
     [[ -d $DOT/$p ]] || continue
     while IFS= read -r f; do
       rel=${f#"$DOT/$p/"}
-      if [[ -e $HOME/$rel && ! -L $HOME/$rel ]]; then
-        say "DETACHED: $rel"
-        found=1
-      fi
+      if [[ -e $HOME/$rel && ! -L $HOME/$rel ]]; then rec links detached "$rel"; fi
     done < <(find "$DOT/$p" -type f)
   done
-  if ((found)); then bad=1; else say "none"; fi
+}
 
-  say "== untracked files in tracked locations"
-  for u in "$HOME/.config/hypr" "$HOME/.config/omarchy/hooks"; do
-    find "$u" -type f ! -name '*.bak*' ! -name '*.sample' ! -name '*backup*' 2>/dev/null | sed 's/^/untracked: /' || true
+check_uncaptured() {
+  local d f
+  for d in "${WATCH[@]}"; do
+    [[ -d $HOME/$d ]] || continue
+    while IFS= read -r f; do
+      rec uncaptured "${f#"$HOME"/}" "capture or add to status.ignore"
+    done < <(find "$HOME/$d" -type f 2>/dev/null)
   done
+  # Regular unit files only: Home Manager and Stow units are symlinks, Omarchy's own live in /usr/lib.
+  while IFS= read -r f; do
+    rec uncaptured "${f#"$HOME"/}" "unit not in repo"
+  done < <(find "$HOME/.config/systemd/user" -maxdepth 1 -type f \( -name '*.service' -o -name '*.timer' -o -name '*.socket' -o -name '*.path' \) 2>/dev/null)
+}
 
-  say "== copy-mode files"
-  cmd_copy status || bad=1
+check_copy() {
+  local e live repo
+  while IFS= read -r e; do
+    live=$HOME/$e
+    repo=$META/copy/$e
+    if [[ ! -e $live && -e $repo ]]; then
+      rec copy "$e" "missing live (sync pulls it)"
+    elif [[ -e $live && ! -e $repo ]]; then
+      rec copy "$e" "not in repo (publish pushes it)"
+    elif [[ -e $live ]] && ! copy_same "$repo" "$live"; then
+      rec copy "$e" "differs from repo"
+    fi
+  done < <(rows "$COPYLIST")
+}
 
-  say "== plugins"
-  cmd_plugins -n || bad=1
-
-  say "== plugin runtime deps"
-  for c in gws node jq socat python3 kdeconnect-cli mirador vdirsyncer pass; do
-    if command -v "$c" >/dev/null 2>&1; then say "ok: $c"; else say "MISSING: $c"; bad=1; fi
+check_plugins() {
+  local dir url commit path head d
+  local -A pinned=()
+  while IFS=$'\t' read -r dir url commit; do
+    pinned[$dir]=1
+    path=$PLUGDIR/$dir
+    if [[ ! -e $path ]]; then rec plugins "$dir" "pinned but not installed"; continue; fi
+    [[ -e $path/.git ]] || continue
+    if [[ -n $(git -C "$path" status --porcelain 2>/dev/null) ]]; then rec plugins "$dir" "dirty worktree"; fi
+    head=$(git -C "$path" rev-parse HEAD 2>/dev/null || echo '?')
+    if [[ $head != "$commit" ]]; then rec plugins "$dir" "installed ${head:0:7}, pinned ${commit:0:7}"; fi
+  done < <(rows "$TSV")
+  for d in "$PLUGDIR"/*/; do
+    d=$(basename "$d")
+    [[ -e $PLUGDIR/$d/.git && -z ${pinned[$d]:-} ]] && rec plugins "$d" "installed but not pinned"
   done
-  if command -v node >/dev/null 2>&1; then
-    if [[ $(node -p 'process.versions.node.split(".")[0]') -lt 22 ]]; then say "node < 22 (launcher extensions need 22+)"; bad=1; fi
+  return 0
+}
+
+# omarchy-meta/plugin-deps.tsv: plugin<TAB>commands; checked only for pinned plugins ("*" = always).
+check_deps() {
+  local plug cmds c
+  local -A pinned=() missing=()
+  while IFS=$'\t' read -r plug _; do pinned[$plug]=1; done < <(rows "$TSV")
+  while IFS=$'\t' read -r plug cmds; do
+    [[ $plug == '*' || -n ${pinned[$plug]:-} ]] || continue
+    for c in $cmds; do
+      command -v "$c" >/dev/null 2>&1 || missing[$c]+="${missing[$c]:+, }$plug"
+    done
+  done < <(rows "$META/plugin-deps.tsv")
+  for c in "${!missing[@]}"; do rec deps "$c" "needed by ${missing[$c]}"; done
+  if [[ -n ${pinned[io.github.hominluo.launcher]:-} ]] && command -v node >/dev/null 2>&1; then
+    if (($(node -p 'process.versions.node.split(".")[0]') < 22)); then rec deps node "launcher needs node 22+"; fi
+  fi
+  return 0
+}
+
+check_units() {
+  local u
+  while read -r u; do
+    systemctl --user is-enabled --quiet "$u" 2>/dev/null || rec units "$u" "listed but not enabled"
+  done < <(unit_list)
+}
+
+# Works outside the session (SSH, timers) by finding the running instance; skipped if none.
+check_hypr() {
+  local rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} sig=${HYPRLAND_INSTANCE_SIGNATURE:-} ce
+  if [[ -z $sig || ! -S $rt/hypr/$sig/.socket.sock ]]; then
+    # shellcheck disable=SC2012 # names are hex signatures
+    sig=$(ls -t "$rt/hypr" 2>/dev/null | head -1)
+  fi
+  [[ -n $sig && -S $rt/hypr/$sig/.socket.sock ]] || return 0
+  ce=$(HYPRLAND_INSTANCE_SIGNATURE=$sig XDG_RUNTIME_DIR=$rt hyprctl configerrors 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//' || true)
+  if [[ -n $ce ]]; then rec hypr configerrors "$ce"; fi
+}
+
+collect_status() {
+  local fetch=$1
+  RECS=()
+  load_ignores
+  check_repo "$fetch"
+  check_links
+  check_uncaptured
+  check_copy
+  check_plugins
+  check_deps
+  check_units
+  check_hypr
+}
+
+omarchy_version() {
+  omarchy version 2>/dev/null | head -1 || echo '?'
+}
+
+status_json() {
+  local items
+  items=$(printf '%s\n' "${RECS[@]}" | jq -R -s 'split("\n") | map(select(length > 0) | split("\t") | {cat: .[0], item: .[1], detail: (.[2] // "")})')
+  jq -n --arg host "$HOST" --arg omarchy "$(omarchy_version)" --argjson items "$items" \
+    '{host: $host, omarchy: $omarchy, clean: ($items | length == 0), items: $items}'
+}
+
+status_text() {
+  local r cat item detail
+  for r in "${RECS[@]}"; do
+    IFS=$'\t' read -r cat item detail <<<"$r"
+    printf '%-11s %s%s\n' "$cat" "$item" "${detail:+  ($detail)}"
+  done
+  if ((${#RECS[@]})); then say "RESULT: ${#RECS[@]} item(s) need action"; else say "RESULT: clean"; fi
+}
+
+cmd_status() {
+  local json=0 fetch=1 a
+  for a in "$@"; do
+    case $a in
+      --json) json=1 ;;
+      --no-fetch) fetch=0 ;;
+      *) die "status: unknown arg $a" ;;
+    esac
+  done
+  collect_status "$fetch"
+  if ((json)); then status_json; else status_text; fi
+  ((${#RECS[@]} == 0))
+}
+
+cmd_doctor() {
+  say "== host: $HOST"
+  say "== omarchy: $(omarchy_version)"
+  cmd_status --no-fetch
+}
+
+# ---------------------------------------------------------------------------
+# peer: omarchy-meta/hosts.txt maps hostname -> ssh target.
+
+peer_target() {
+  local want=${1:-} h t
+  while read -r h t _; do
+    if [[ -n $want ]]; then
+      if [[ ${h,,} == "${want,,}" || ${t,,} == "${want,,}" ]]; then printf '%s\t%s\n' "$h" "$t"; return 0; fi
+    elif [[ $h != "$HOST" ]]; then
+      printf '%s\t%s\n' "$h" "$t"; return 0
+    fi
+  done < <(rows "$META/hosts.txt")
+  return 1
+}
+
+# Prints JSON: {host, online, reachable, lastSeen?, error?, status?}
+peer_json() {
+  local name target ts online last out rc=0
+  IFS=$'\t' read -r name target < <(peer_target "${1:-}") || die "no peer in $META/hosts.txt"
+  ts=$(timeout 10 tailscale status --json 2>/dev/null || echo '{}')
+  online=$(jq -r --arg h "$name" '[.Peer[]? | select((.HostName | ascii_downcase) == ($h | ascii_downcase))][0].Online // false' <<<"$ts")
+  last=$(jq -r --arg h "$name" '[.Peer[]? | select((.HostName | ascii_downcase) == ($h | ascii_downcase))][0].LastSeen // ""' <<<"$ts")
+  if [[ $online != true ]]; then
+    jq -n --arg h "$name" --arg l "$last" '{host: $h, online: false, reachable: false, lastSeen: $l}'
+    return 0
+  fi
+  # shellcheck disable=SC2016 # $HOME expands on the peer
+  out=$(timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=5 "$target" \
+    '$HOME/.local/bin/omarchy-dotfiles status --json --no-fetch' 2>/dev/null) || rc=$?
+  if ((rc > 1)) || ! jq -e . >/dev/null 2>&1 <<<"$out"; then
+    jq -n --arg h "$name" --arg e "ssh/status failed (exit $rc)" '{host: $h, online: true, reachable: false, error: $e}'
+    return 0
+  fi
+  jq -n --arg h "$name" --argjson s "$out" '{host: $h, online: true, reachable: true, status: $s}'
+}
+
+cmd_peer() {
+  local json=0 host='' a p mine
+  for a in "$@"; do
+    case $a in
+      --json) json=1 ;;
+      *) host=$a ;;
+    esac
+  done
+  p=$(peer_json "$host")
+  if ((json)); then say "$p"; return 0; fi
+  mine=$(omarchy_version)
+  jq -r --arg mine "$mine" '
+    if .online | not then "\(.host): offline\(if .lastSeen != "" then " (last seen \(.lastSeen))" else "" end)"
+    elif .reachable | not then "\(.host): online but unreachable: \(.error)"
+    else
+      "\(.host) (omarchy \(.status.omarchy))"
+      + (if .status.omarchy != $mine then "\nWARN: version differs from this host (\($mine))" else "" end)
+      + "\n" + (if .status.clean then "RESULT: clean"
+        else (.status.items | map("\(.cat | . + (" " * (11 - length))) \(.item)\(if .detail != "" then "  (\(.detail))" else "" end)") | join("\n"))
+          + "\nRESULT: \(.status.items | length) item(s) need action" end)
+    end' <<<"$p"
+}
+
+# ---------------------------------------------------------------------------
+# notify: runs from omarchy-dotsync.timer. Notifies only when the actionable set changes.
+
+launch_terminal() {
+  if command -v omarchy-launch-floating-terminal-with-presentation >/dev/null 2>&1; then
+    omarchy-launch-floating-terminal-with-presentation "$1"
+  else
+    setsid xdg-terminal-exec bash -c "$1; read -r -p 'Enter to close'" &
+  fi
+}
+
+# Hidden: waits on the notification in its own transient unit so the timer's service can finish.
+cmd_prompt() {
+  local action
+  action=$(notify-send -a "Dotfiles" -i preferences-system -A sync=Sync -A publish=Publish -A details=Details "$1" "$2") || exit 0
+  case $action in
+    sync) launch_terminal "omarchy-dotfiles sync" ;;
+    publish) launch_terminal "omarchy-dotfiles publish" ;;
+    details) launch_terminal "omarchy-dotfiles status; echo; omarchy-dotfiles peer" ;;
+  esac
+}
+
+cmd_notify() {
+  local local_json peer peer_items local_items lh ph old_l='' old_p='' new_local=0 new_peer=0 body n title
+  mkdir -p "$STATE"
+  collect_status 1
+  local_json=$(status_json)
+  # Fetch failures alone are not worth a notification.
+  local_items=$(jq -r '.items[] | select(.item != "fetch-failed") | "\(.cat)\t\(.item)\t\(.detail)"' <<<"$local_json" | sort)
+  peer=$(peer_json "" 2>/dev/null || echo '{}')
+  peer_items=$(jq -r 'select(.reachable == true) | .host as $h | .status.items[] | "\($h)\t\(.cat)\t\(.item)"' <<<"$peer" | sort)
+
+  if [[ -f $STATE/last-notify ]]; then IFS=$'\t' read -r old_l old_p <"$STATE/last-notify" || true; fi
+  lh=$(printf '%s' "$local_items" | sha256sum | cut -c1-16)
+  ph=$old_p
+  # An offline peer keeps its last hash so it does not re-trigger when it comes back unchanged.
+  if [[ $(jq -r '.reachable // false' <<<"$peer") == true ]]; then
+    ph=$(printf '%s' "$peer_items" | sha256sum | cut -c1-16)
+  fi
+  printf '%s\t%s\n' "$lh" "$ph" >"$STATE/last-notify"
+  [[ $lh != "$old_l" && -n $local_items ]] && new_local=1
+  [[ $ph != "$old_p" && -n $peer_items ]] && new_peer=1
+  ((new_local || new_peer)) || return 0
+
+  body=$( {
+    if [[ -n $local_items ]]; then
+      awk -F'\t' -v h="$HOST" '{print h ": " $1 " " $2}' <<<"$local_items"
+    fi
+    if [[ -n $peer_items ]]; then
+      awk -F'\t' '{print $1 ": " $2 " " $3}' <<<"$peer_items"
+    fi
+  } )
+  n=$(wc -l <<<"$body")
+  if ((n > 8)); then body="$(head -8 <<<"$body")"$'\n'"… and $((n - 8)) more"; fi
+  title="Dotfiles: $n item(s) need attention"
+
+  systemctl --user stop omarchy-dotsync-prompt.service >/dev/null 2>&1 || true
+  systemd-run --user --quiet --collect --unit=omarchy-dotsync-prompt -p RuntimeMaxSec=12h \
+    "$(realpath "$0")" _prompt "$title" "$body"
+}
+
+# ---------------------------------------------------------------------------
+# sync / publish: guided, interactive.
+
+items_of() {
+  local cat=$1 r c i d
+  for r in "${RECS[@]}"; do
+    IFS=$'\t' read -r c i d <<<"$r"
+    [[ $c == "$cat" ]] && printf '%s\t%s\n' "$i" "$d"
+  done
+  return 0
+}
+
+cmd_sync() {
+  local dry=0 e d i
+  if [[ ${1:-} == -n ]]; then dry=1; fi
+  need_tty sync
+  say "### 1/6 git"
+  collect_status 1
+  if items_of repo | grep -q '^behind'; then
+    git -C "$DOT" log --oneline 'HEAD..@{u}'
+    if ((!dry)) && ask "Pull these (ff-only, autostash)?"; then
+      git -C "$DOT" pull --ff-only --autostash || die "pull failed (diverged? try: git -C $DOT pull --rebase)"
+    fi
+  else
+    say "up to date"
   fi
 
-  say "== user units"
-  if [[ -f $META/units.txt ]]; then
-    while read -r u; do
-      if systemctl --user is-enabled --quiet "$u" 2>/dev/null; then say "ok: $u"; else say "NOT ENABLED: $u"; bad=1; fi
-    done < <(rows "$META/units.txt" | sed 's/[[:space:]]*#.*//' | awk 'NF{print $1}')
+  say "### 2/6 stow"
+  if ((dry)); then cmd_stow -n 2>&1 | grep -v 'simulation mode' || true; else cmd_stow && systemctl --user daemon-reload; fi
+
+  collect_status 0
+  say "### 3/6 copy-mode files"
+  while IFS=$'\t' read -r e d; do
+    [[ -n $e ]] || continue
+    say "-- $e ($d)"
+    if [[ -e $HOME/$e && -e $META/copy/$e ]]; then
+      diff -ru --color=always "$HOME/$e" "$META/copy/$e" | head -60 || true
+    fi
+    if ((!dry)) && [[ $d != "not in repo"* ]] && ask "Replace live with repo copy (backup kept)?"; then
+      cmd_copy pull "$e"
+    fi
+  done < <(items_of copy)
+
+  say "### 4/6 plugins"
+  cmd_plugins -n
+  if ((!dry)) && items_of plugins | grep -q 'pinned but not installed'; then
+    ask "Install missing plugins?" && cmd_plugins
+  fi
+  if ((!dry)) && items_of plugins | grep -q 'installed .*, pinned'; then
+    ask "Move drifted plugins to their pins?" && cmd_plugins --pin
+  fi
+  items_of plugins | grep 'not pinned' | sed 's/^/unpinned (publish to pin): /' || true
+
+  say "### 5/6 dependencies"
+  i=$(items_of deps)
+  if [[ -n $i ]]; then
+    awk '{print "missing: " $0}' <<<"$i"
+    if ((!dry)) && ask "Install packages and cargo crates from omarchy-meta?"; then
+      cmd_packages
+      cmd_cargo
+    fi
+  else
+    say "ok"
   fi
 
-  say "== hyprland"
-  ce=$(hyprctl configerrors 2>/dev/null | tr -d '[:space:]' || true)
-  if [[ -z $ce ]]; then say "no config errors"; else say "config errors: $ce"; bad=1; fi
+  say "### 6/6 units"
+  if ((dry)); then cmd_units -n; else cmd_units; fi
 
-  if ((bad)); then say "RESULT: issues found"; else say "RESULT: clean"; fi
-  return $bad
+  say "### status"
+  cmd_status --no-fetch || true
+}
+
+cmd_publish() {
+  local dry=0 f d r tmp
+  if [[ ${1:-} == -n ]]; then dry=1; fi
+  need_tty publish
+  collect_status 1
+
+  say "### 1/4 uncaptured files"
+  while IFS=$'\t' read -r f d; do
+    [[ -n $f ]] || continue
+    say "-- $f"
+    ((dry)) && continue
+    read -r -p "   [c]apture shared, [h]ost only, [i]gnore, [s]kip: " r </dev/tty || r=s
+    case $r in
+      c*) cmd_capture "$HOME/$f" ;;
+      h*) cmd_capture --host "$HOME/$f" ;;
+      i*) printf '%s\n' "$f" >>"$META/status.ignore"; say "ignored: $f" ;;
+    esac
+  done < <(items_of uncaptured)
+
+  say "### 2/4 copy-mode files"
+  while IFS=$'\t' read -r f d; do
+    [[ -n $f && $d != "missing live"* ]] || continue
+    say "-- $f ($d)"
+    if [[ -e $META/copy/$f ]]; then diff -ru --color=always "$META/copy/$f" "$HOME/$f" | head -60 || true; fi
+    if ((!dry)) && ask "Push live copy into the repo?"; then cmd_copy push "$f"; fi
+  done < <(items_of copy)
+
+  say "### 3/4 plugin pins"
+  tmp=$(mktemp)
+  plugins_snapshot "$tmp"
+  if diff -u "$TSV" "$tmp"; then
+    say "plugins.tsv matches installed plugins"
+  elif ((!dry)) && ask "Rewrite plugins.tsv from installed plugins (removes pins for uninstalled ones)?"; then
+    cp "$tmp" "$TSV"
+  fi
+  rm -f "$tmp"
+
+  say "### 4/4 commit + push"
+  (
+    cd "$DOT"
+    # shellcheck disable=SC2206 # globs in REPO_PATHS are meant to expand here
+    local paths=(${REPO_PATHS[@]})
+    local existing=()
+    for f in "${paths[@]}"; do [[ -e $f ]] && existing+=("$f"); done
+    if [[ -n $(git status --porcelain -- "${existing[@]}") ]]; then
+      git status --short -- "${existing[@]}"
+      if ((!dry)) && ask "Commit these as 'chore(omarchy): sync from $HOST'?"; then
+        git add -A -- "${existing[@]}"
+        git commit -q -m "chore(omarchy): sync from $HOST" -- "${existing[@]}"
+        git log --oneline -1
+      fi
+    else
+      say "nothing to commit"
+    fi
+    if [[ -n $(git log --oneline '@{u}..HEAD' 2>/dev/null) ]]; then
+      git log --oneline '@{u}..HEAD'
+      if ((!dry)) && ask "Push to $(git rev-parse --abbrev-ref '@{u}')?"; then
+        git pull --rebase --autostash -q && git push -q && say "pushed"
+      fi
+    fi
+  )
 }
 
 case ${1:-help} in
+  status) shift; cmd_status "$@" ;;
+  peer) shift; cmd_peer "$@" ;;
+  sync) shift; cmd_sync "$@" ;;
+  publish) shift; cmd_publish "$@" ;;
+  notify) cmd_notify ;;
+  _prompt) shift; cmd_prompt "$@" ;;
   stow) shift; cmd_stow "$@" ;;
   capture) shift; cmd_capture "$@" ;;
   plugins) shift; cmd_plugins "$@" ;;
@@ -322,5 +767,5 @@ case ${1:-help} in
   cargo) shift; cmd_cargo "$@" ;;
   units) shift; cmd_units "$@" ;;
   doctor) cmd_doctor ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

@@ -2,3 +2,4 @@
 # Unit files live in omarchy/.config/systemd/user/ and are linked by stow.
 # Apply: omarchy-dotfiles units [-n]
 mirador-calendar-sync.timer    # mailbox.org calendar -> ~/.calendars/mirador.ics for mirador's agenda
+omarchy-dotsync.timer          # drift check + notification (omarchy-dotfiles notify)
