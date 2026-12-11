@@ -7,13 +7,6 @@
       "centerEnd": [
         {
           "id": "omarchy.system-update"
-        },
-        {
-          "autoRefresh": true,
-          "formatMode": "english",
-          "id": "owee.weather",
-          "preferencesVersion": 1,
-          "temperatureMode": "F"
         }
       ],
       "left": [
@@ -57,7 +50,15 @@
           "id": "jeridf.mailbox-tasks"
         },
         {
-          "agendaPlacement": "below",
+          "autoRefresh": true,
+          "formatMode": "english",
+          "id": "owee.weather",
+          "preferencesVersion": 1,
+          "temperatureMode": "F"
+        },
+        {
+          "id": "tmn73.calendar",
+          "agendaPlacement": "beside",
           "announceTitleLimit": 12,
           "customFormat": "ddd MMM d HH:mm",
           "duringEvent": "firstMinutes",
@@ -70,11 +71,11 @@
             "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
             "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
           ],
-          "id": "tmn73.calendar",
           "middleClick": "format",
           "reminderDetails": true,
           "rightClick": "join",
-          "verticalFormat": "HH\n—\nmm"
+          "verticalFormat": "HH\n—\nmm",
+          "showUpcomingDays": false
         },
         {
           "id": "omarchy.spacer",
@@ -168,6 +169,23 @@
     },
     {
       "id": "io.github.mtolhuys.fathom"
+    },
+    {
+      "id": "io.github.sirjul1337.lock-explorer",
+      "boot": "terminal",
+      "clipWallpaper": true,
+      "design": "my-dayline",
+      "favorites": [
+        "dayline"
+      ],
+      "followTheme": true,
+      "openAs": "panel",
+      "powerActions": true,
+      "themeDesigns": {
+        "ethereal": "my-dayline"
+      },
+      "tourSeen": true,
+      "unlock": "fade"
     }
   ],
   "version": 1
