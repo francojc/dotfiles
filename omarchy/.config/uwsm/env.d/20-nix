@@ -1,0 +1,9 @@
+# ~/.config/uwsm/env.d/20-nix
+# Put the Nix user profile on the Hyprland session PATH so launcher-started
+# apps (like Pi) can see Nix-installed tools such as tirith.
+
+[ -d "$HOME/.nix-profile/bin" ] && case ":$PATH:" in
+*":$HOME/.nix-profile/bin:"*) ;;
+*) PATH="$HOME/.nix-profile/bin${PATH:+:$PATH}" ;;
+esac
+export PATH
