@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Watch the M3 Air MLX/aurora report threads for replies from others.
+# Notifies via notify-send when a new comment (not by me) appears.
+set -euo pipefail
+
+ME="francojc"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/mlx-report-watch"
+LOG="$STATE_DIR/log"
+mkdir -p "$STATE_DIR"
+
+THREADS=(
+  "joshuaswarren/omarchy-mlx 1385"
+  "omacom/linux-aurora 543"
+  "omacom/linux-aurora 531"
+)
+
+for t in "${THREADS[@]}"; do
+  read -r repo num <<<"$t"
+  key="${repo//\//_}_$num"
+  seen_file="$STATE_DIR/$key.seen"
+  touch "$seen_file"
+
+  json=$(gh issue view "$num" --repo "$repo" --json state,comments,url 2>>"$LOG") || {
+    echo "$(date -Is) fetch failed: $repo#$num" >>"$LOG"; continue; }
+
+  url=$(jq -r .url <<<"$json")
+  state=$(jq -r .state <<<"$json")
+
+  # New comments by others
+  while IFS=$'\t' read -r id author snippet; do
+    [[ -z "$id" ]] && continue
+    grep -qxF "$id" "$seen_file" && continue
+    echo "$id" >>"$seen_file"
+    echo "$(date -Is) new comment $repo#$num by $author" >>"$LOG"
+    notify-send -a "MLX report watch" "Reply on $repo#$num from $author" "$snippet"$'\n'"$url"
+  done < <(jq -r --arg me "$ME" \
+    '.comments[] | select(.author.login != $me) | [.id, .author.login, (.body | gsub("\\s+"; " ") | .[0:160])] | @tsv' <<<"$json")
+
+  # State change (e.g., closed)
+  state_file="$STATE_DIR/$key.state"
+  prev=$(cat "$state_file" 2>/dev/null || echo "")
+  if [[ -n "$prev" && "$prev" != "$state" ]]; then
+    notify-send -a "MLX report watch" "$repo#$num is now $state" "$url"
+    echo "$(date -Is) $repo#$num state $prev -> $state" >>"$LOG"
+  fi
+  echo "$state" >"$state_file"
+done
+
+echo "$(date -Is) check ok" >>"$LOG"

@@ -1,0 +1,7 @@
+[Unit]
+Description=Check MLX/aurora M3 report issues for replies
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/mlx-report-watch
