@@ -344,8 +344,11 @@ check_links() {
   local out p f rel
   out=$(cmd_stow -n 2>&1 || true)
   while IFS= read -r f; do
-    rec links conflict "$f"
-  done < <(grep -E -i 'conflict|abort|existing target' <<<"$out" || true)
+    rec links "$f" "stow conflict: live file blocks the link"
+  done < <(sed -n 's/.*over existing target \([^ ]*\) since.*/\1/p' <<<"$out")
+  if grep -q -i 'abort' <<<"$out" && ! grep -q 'over existing target' <<<"$out"; then
+    rec links stow "$(grep -i -m1 -E 'error|cannot' <<<"$out")"
+  fi
   while IFS= read -r f; do
     rec links dangling "${f#"$HOME"/}"
   done < <(find "$HOME/.config/hypr" "$HOME/.config/omarchy" "$HOME/.config/aether" "$HOME/.config/uwsm" "$HOME/.config/systemd/user" -maxdepth 3 -xtype l 2>/dev/null || true)
@@ -353,17 +356,34 @@ check_links() {
     [[ -d $DOT/$p ]] || continue
     while IFS= read -r f; do
       rel=${f#"$DOT/$p/"}
-      if [[ -e $HOME/$rel && ! -L $HOME/$rel ]]; then rec links detached "$rel"; fi
+      if [[ -e $HOME/$rel && ! -L $HOME/$rel ]]; then
+        if cmp -s "$f" "$HOME/$rel"; then
+          rec links "$rel" "regular file, same as repo: sync relinks it"
+        else
+          rec links "$rel" "regular file, differs from repo: merge by hand, then sync"
+        fi
+      fi
     done < <(find "$DOT/$p" -type f)
   done
 }
 
+# Is $1 (relative to $HOME) a file in one of this host's packages?
+in_repo() {
+  local p
+  for p in "${PKGS[@]}"; do
+    [[ -f $DOT/$p/$1 ]] && return 0
+  done
+  return 1
+}
+
 check_uncaptured() {
-  local d f
+  local d f rel
   for d in "${WATCH[@]}"; do
     [[ -d $HOME/$d ]] || continue
     while IFS= read -r f; do
-      rec uncaptured "${f#"$HOME"/}" "capture or add to status.ignore"
+      rel=${f#"$HOME"/}
+      in_repo "$rel" && continue # reported by check_links
+      rec uncaptured "$rel" "capture or add to status.ignore"
     done < <(find "$HOME/$d" -type f 2>/dev/null)
   done
   # Regular unit files only: Home Manager and Stow units are symlinks, Omarchy's own live in /usr/lib.
@@ -461,6 +481,11 @@ omarchy_version() {
   omarchy version 2>/dev/null | head -1 || echo '?'
 }
 
+# Commit hash inside a version string: "dev (dfd243718)" or "4.6.0.r8996.gdfd2437-1".
+version_hash() {
+  grep -oE '(\(|\.g)[0-9a-f]{7,}' <<<"$1" | tr -d '(.g' | cut -c1-7
+}
+
 status_json() {
   local items
   items=$(printf '%s\n' "${RECS[@]}" | jq -R -s 'split("\n") | map(select(length > 0) | split("\t") | {cat: .[0], item: .[1], detail: (.[2] // "")})')
@@ -544,12 +569,15 @@ cmd_peer() {
   p=$(peer_json "$host")
   if ((json)); then say "$p"; return 0; fi
   mine=$(omarchy_version)
-  jq -r --arg mine "$mine" '
+  local theirs same=0
+  theirs=$(jq -r '.status.omarchy // ""' <<<"$p")
+  if [[ $theirs == "$mine" ]] || [[ -n $(version_hash "$mine") && $(version_hash "$mine") == "$(version_hash "$theirs")" ]]; then same=1; fi
+  jq -r --arg mine "$mine" --argjson same "$same" '
     if .online | not then "\(.host): offline\(if .lastSeen != "" then " (last seen \(.lastSeen))" else "" end)"
     elif .reachable | not then "\(.host): online but unreachable: \(.error)"
     else
       "\(.host) (omarchy \(.status.omarchy))"
-      + (if .status.omarchy != $mine then "\nWARN: version differs from this host (\($mine))" else "" end)
+      + (if $same == 0 then "\nWARN: version differs from this host (\($mine))" else "" end)
       + "\n" + (if .status.clean then "RESULT: clean"
         else (.status.items | map("\(.cat | . + (" " * (11 - length))) \(.item)\(if .detail != "" then "  (\(.detail))" else "" end)") | join("\n"))
           + "\nRESULT: \(.status.items | length) item(s) need action" end)
@@ -629,6 +657,27 @@ items_of() {
   return 0
 }
 
+# Live regular files identical to their repo copy block Stow; back them up and remove them.
+relink_same() {
+  local dry=$1 p f rel bk
+  bk=$STATE/backups/$(date +%Y%m%d-%H%M%S)
+  for p in "${PKGS[@]}"; do
+    [[ -d $DOT/$p ]] || continue
+    while IFS= read -r f; do
+      rel=${f#"$DOT/$p/"}
+      [[ -f $HOME/$rel && ! -L $HOME/$rel ]] || continue
+      if cmp -s "$f" "$HOME/$rel"; then
+        if ((dry)); then say "would relink: $rel"; continue; fi
+        mkdir -p "$bk/$(dirname "$rel")"
+        mv -- "$HOME/$rel" "$bk/$rel"
+        say "relinking: $rel (backup in $bk)"
+      else
+        warn "$rel differs from repo: left alone (diff -u $HOME/$rel $f)"
+      fi
+    done < <(find "$DOT/$p" -type f)
+  done
+}
+
 cmd_sync() {
   local dry=0 e d i
   if [[ ${1:-} == -n ]]; then dry=1; fi
@@ -645,6 +694,7 @@ cmd_sync() {
   fi
 
   say "### 2/6 stow"
+  relink_same "$dry"
   if ((dry)); then cmd_stow -n 2>&1 | grep -v 'simulation mode' || true; else cmd_stow && systemctl --user daemon-reload; fi
 
   collect_status 0
