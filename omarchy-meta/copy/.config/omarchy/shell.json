@@ -1,16 +1,19 @@
 {
   "bar": {
-    "background": "glassy",
+    "background": "opaque",
     "layout": {
       "center": [],
-      "centerBegin": [
-        {
-          "id": "omarchy.indicators"
-        }
-      ],
+      "centerBegin": [],
       "centerEnd": [
         {
           "id": "omarchy.system-update"
+        },
+        {
+          "autoRefresh": true,
+          "formatMode": "english",
+          "id": "owee.weather",
+          "preferencesVersion": 1,
+          "temperatureMode": "F"
         }
       ],
       "left": [
@@ -18,43 +21,47 @@
           "id": "omarchy.menu"
         },
         {
-          "id": "omarchy.workspaces"
+          "activeStyle": "solid",
+          "animations": false,
+          "boldActive": true,
+          "dimUnfocused": false,
+          "hideEmpty": false,
+          "holdSuperNumbers": false,
+          "iconHighlight": "tile",
+          "id": "tornikegomareli.spaces",
+          "labelStyle": "number",
+          "maxIcons": 3,
+          "perMonitor": true,
+          "pillHeight": 25,
+          "pillPadding": 10,
+          "pillShape": "oval",
+          "previewActive": true,
+          "previewLive": false,
+          "previewStyle": "workspace",
+          "showApps": "all"
         },
         {
           "id": "omarchy.spacer",
           "size": 12
         },
         {
-          "id": "novuon.tableau"
+          "id": "omarchy.tray"
         },
         {
-          "id": "omarchy.active-window"
-        },
-        {
-          "id": "io.github.hominluo.launcher"
+          "id": "omarchy.indicators"
         }
       ],
       "right": [
         {
-          "id": "omarchy.tray"
+          "collectionUrl": "https://dav.mailbox.org/caldav/MzU/",
+          "id": "jeridf.mailbox-tasks"
         },
         {
-          "id": "io.github.etroll.omarchy-airplay"
-        },
-        {
-          "id": "io.github.yassinesawahi.phone"
-        },
-        {
-          "id": "owee.weather",
-          "autoRefresh": true,
-          "formatMode": "english",
-          "preferencesVersion": 1,
-          "temperatureMode": "F"
-        },
-        {
-          "id": "tmn73.calendar",
+          "agendaPlacement": "below",
+          "announceTitleLimit": 12,
+          "customFormat": "ddd MMM d HH:mm",
           "duringEvent": "firstMinutes",
-          "format": "dddd HH:mm",
+          "format": "ddd MMM d HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "hiddenCalendars": [
             "claudia.sonora@gmail.com",
@@ -63,15 +70,24 @@
             "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
             "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
           ],
+          "id": "tmn73.calendar",
           "middleClick": "format",
           "reminderDetails": true,
           "rightClick": "join",
-          "verticalFormat": "HH\n—\nmm",
-          "agendaPlacement": "below"
+          "verticalFormat": "HH\n—\nmm"
         },
         {
           "id": "omarchy.spacer",
           "size": 12
+        },
+        {
+          "id": "vispobish.snitch"
+        },
+        {
+          "id": "io.github.leoaba.sidecar"
+        },
+        {
+          "id": "io.github.yassinesawahi.phone"
         },
         {
           "id": "omarchy.tailscale"
@@ -87,16 +103,24 @@
           "showPercentage": true
         },
         {
+          "id": "omarchy.agents",
+          "providers": {
+            "openrouter": {
+              "enabled": false
+            }
+          }
+        },
+        {
           "id": "io.github.twiking.omacontrol",
           "showActiveSwitchCount": false
+        },
+        {
+          "id": "jankeesvw.notification-center"
         }
       ],
       "tray": [
         {
           "id": "superwhisper.panel"
-        },
-        {
-          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.monitor"
@@ -106,17 +130,20 @@
         },
         {
           "id": "omarchy.audio"
+        },
+        {
+          "id": "tristonarmstrong.dictionary"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
         }
       ]
     },
     "position": "top"
   },
-  "cloneSourceRestores": [
-    "bibek.lock"
-  ],
   "disabledPlugins": [
-    "omarchy.lock",
-    "omarchy.dock"
+    "omarchy.dock",
+    "omarchy.lock"
   ],
   "dock": {
     "pinned": [
@@ -128,7 +155,8 @@
       "X",
       "YouTube"
     ],
-    "position": "bottom"
+    "position": "bottom",
+    "visibility": "always"
   },
   "idle": {
     "lock": 300,
@@ -136,10 +164,10 @@
   },
   "plugins": [
     {
-      "id": "bibek.lock"
+      "id": "jeffrey.glyphs"
     },
     {
-      "id": "jeffrey.glyphs"
+      "id": "io.github.mtolhuys.fathom"
     }
   ],
   "version": 1

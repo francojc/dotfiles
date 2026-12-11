@@ -1,12 +1,15 @@
 # dir	git-url	commit  (regenerate: omarchy-dotfiles plugins --capture)
-bibek.lock	https://github.com/BibekBhusal0/omarchy-better-lock.git	68da19058190e4c4edd9365e038d6fa70cbb3a27
-io.github.etroll.omarchy-airplay	https://github.com/ETroll/omarchy-airplay	77f79678e881caeb9963dab13d1b1bead4038c92
-io.github.hominluo.launcher	https://github.com/hominluo/omarchy-launcher.git	97e62d5040dc1eba500cbe6fdd45d4302532d079
-io.github.kristoferlund.webcam	https://github.com/kristoferlund/omarchy-webcam.git	84068f854aa063ca534a961c18d88382231ca7a9
+io.github.hominluo.launcher	https://github.com/hominluo/omarchy-launcher.git	46e1b2a5b41612cc89d797dea8da3283d91eeca8
+io.github.leoaba.sidecar	https://github.com/LeoAba/omarchy-sidecar-leoaba	ee9402ea07910feff32606cf16597823e4a78e1e
+io.github.mtolhuys.fathom	https://github.com/mtolhuys/fathom.git	98856b78908d35a977a508cf8974b3fa6b4f5a46
+io.github.sirjul1337.lock-explorer	https://github.com/SirJul1337/omarchy-lock-explorer.git	74d73c84e0ab8ee877eb8a68c10db3772588e9c7
 io.github.twiking.omacontrol	https://github.com/twiking/omacontrol.git	631da00ec5aaa9866cc593952a393facdf1eb8cf
 io.github.yassinesawahi.phone	https://github.com/YassineSawahi/omarchy-phone.git	cebd0775cdb457dd25e043ba7569bc73c07936a9
+jankeesvw.notification-center	https://github.com/jankeesvw/omarchy-notification-center.git	01c3078d20ac04abba14aa8b9fdf36532b182c05
 jeffrey.glyphs	https://github.com/CornillieJ/omarchy-glyphs.git	635bd689d4966a6844f5331c873eb89b9f1479c5
 jeridf.mailbox-tasks	git@github.com:francojc/omarchy-mailbox-tasks.git	8d2b578c4dc1225578f15b427fb1dc44fda90400
-novuon.tableau	https://github.com/novuon/omarchy_tableau.git	6187fe528245187253dd2da761cf189b4ad53a4a
 owee.weather	https://github.com/Plapie690/omarchy-owee.git	e7ad52bfb9a730f6c2c1644bf30496d84a68f449
 tmn73.calendar	https://github.com/tmn73/omarchy-calendar.git	e14d54254c3852cef09d6e802692e2838cecfbdc
+tornikegomareli.spaces	https://github.com/tornikegomareli/omarchy-spaces.git	a95724534ff5d2369b4c5e19649a6aa8f1216ca1
+tristonarmstrong.dictionary	https://github.com/tristonarmstrong/omarchy-dictionary.git	55701784087e39fca87aa6ba1bc34c5e5065ed9e
+vispobish.snitch	https://github.com/vispobish01-netizen/omarchy-snitch.git	f548443e924856f0ee3fcdd8f2bd8e5ee2e71fe8
