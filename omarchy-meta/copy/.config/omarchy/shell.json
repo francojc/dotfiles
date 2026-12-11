@@ -174,7 +174,7 @@
       "id": "io.github.sirjul1337.lock-explorer",
       "boot": "terminal",
       "clipWallpaper": true,
-      "design": "my-dayline",
+      "design": "sheet",
       "favorites": [
         "dayline"
       ],
@@ -182,7 +182,8 @@
       "openAs": "panel",
       "powerActions": true,
       "themeDesigns": {
-        "ethereal": "my-dayline"
+        "ethereal": "my-dayline",
+        "starship": "sheet"
       },
       "tourSeen": true,
       "unlock": "fade"
