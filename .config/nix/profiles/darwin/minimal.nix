@@ -46,10 +46,14 @@
       }
       {
         name = "keith/formulae"; # reminders-cli
-        trusted = true;
+        trusted= true;
       }
       {
         name = "ashuttl/linecast"; # linecast
+        trusted = true;
+      }
+      {
+        name = "supercmdlabs/supercmd"; # supercmd
         trusted = true;
       }
     ];
@@ -69,6 +73,7 @@
       "caffeine" # menu bar keep-awake
       "dropbox" # cloud storage
       "helium-browser" # browser (ungoogled-chromium)
+      "supercmd" # foss raycast
       "kitty" # terminal
       "libreoffice" # office alternative
       "orbstack" # Docker/Linux containers
