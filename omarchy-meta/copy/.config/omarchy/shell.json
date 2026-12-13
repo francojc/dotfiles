@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "opaque",
+    "background": "none",
     "layout": {
       "center": [],
       "centerBegin": [],
@@ -57,7 +57,8 @@
           "id": "jeridf.mailbox-tasks"
         },
         {
-          "agendaPlacement": "below",
+          "id": "tmn73.calendar",
+          "agendaPlacement": "beside",
           "announceTitleLimit": 12,
           "customFormat": "ddd MMM d HH:mm",
           "duringEvent": "firstMinutes",
@@ -70,7 +71,6 @@
             "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
             "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
           ],
-          "id": "tmn73.calendar",
           "middleClick": "format",
           "reminderDetails": true,
           "rightClick": "join",
