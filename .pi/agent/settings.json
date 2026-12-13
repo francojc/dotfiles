@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.9.1",
+  "lastChangelogVersion": "1.10.0",
   "defaultProvider": "claude-code",
   "defaultModel": "default",
   "defaultTools": [
@@ -50,4 +50,3 @@
     "reasoningDrops": true
   }
 }
-
