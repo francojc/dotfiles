@@ -25,6 +25,50 @@ start_date = "datetime.now() - timedelta(days=7)"
 end_date = "datetime.now() + timedelta(days=180)"
 item_types = ["VEVENT"]
 
+# --- Contacts (read-only pulls; consumed by khard and aerc-emailbook) ---
+
+[pair google_contacts]
+a = "google_contacts_local"
+b = "google_contacts_remote"
+collections = ["from b"]
+conflict_resolution = "b wins"
+partial_sync = "revert"
+
+[storage google_contacts_local]
+type = "filesystem"
+path = "~/.contacts/google/"
+fileext = ".vcf"
+
+[storage google_contacts_remote]
+type = "google_contacts"
+read_only = true
+token_file = "~/.vdirsyncer/google_contacts_token"
+# Desktop-type client shared with aerc (gmail-oauth); vdirsyncer's random
+# 127.0.0.1 redirect port only works with Desktop clients, not Web ones.
+client_id.fetch = ["command", "sh", "-c", "pass show EMAIL/GMAIL_OAUTH_CLIENT | jq -r .installed.client_id"]
+client_secret.fetch = ["command", "sh", "-c", "pass show EMAIL/GMAIL_OAUTH_CLIENT | jq -r .installed.client_secret"]
+
+[pair mailbox_contacts]
+a = "mailbox_contacts_local"
+b = "mailbox_contacts_remote"
+collections = ["from b"]
+conflict_resolution = "b wins"
+partial_sync = "revert"
+
+[storage mailbox_contacts_local]
+type = "filesystem"
+path = "~/.contacts/mailbox/"
+fileext = ".vcf"
+
+[storage mailbox_contacts_remote]
+type = "carddav"
+read_only = true
+url = "https://dav.mailbox.org/carddav/"
+username.fetch = ["command", "pass", "MAILBOX/MAILBOX_USER"]
+password.fetch = ["command", "pass", "EMAIL/MAILBOX_CARDDAV"]
+
+# --- Calendars ---
+
 [pair mailbox_calendar]
 a = "mailbox_local"
 b = "mailbox_remote"

@@ -19,6 +19,7 @@ in
   with pkgs; [
     aerc # Email client
     khal # Calendar
+    khard # Contacts (vCard, synced by vdirsyncer)
     pianobar # Pandora client
     vdirsyncer # CalDAV/CardDAV sync
     sioyek # PDF viewer (Linux: portal file dialog, see above)

@@ -1,0 +1,13 @@
+[Unit]
+Description=Pull Google and mailbox.org contacts into ~/.contacts (vdirsyncer, read-only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Never prompt for a GPG passphrase from a background unit; fail instead.
+Environment=PASSWORD_STORE_GPG_OPTS=--pinentry-mode=error
+# vdirsyncer and pass come from the Nix profile.
+Environment=PATH=%h/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin
+# Google needs a one-time browser consent (`vdirsyncer discover google_contacts`);
+# skip it until the token exists so this unit never blocks on OAuth.
+ExecStart=/bin/sh -c 'pairs=mailbox_contacts; [ -f "$HOME/.vdirsyncer/google_contacts_token" ] && pairs="$pairs google_contacts"; exec vdirsyncer sync $pairs'

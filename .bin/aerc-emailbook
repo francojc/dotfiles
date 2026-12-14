@@ -11,16 +11,35 @@
 
 EMAILBOOK_DIR="$HOME/.local/share/emailbook"
 
+# khard address books (see ~/.config/khard/khard.conf) searched before the
+# harvested emailbook files; synced contacts rank first, duplicates dropped.
+KHARD_WORK="google"
+KHARD_PERSONAL="mailbox,family,health,hockey,neighbors,services,construction,collected"
+
+_khard() {
+  # $1=comma-separated address books  $2=query -> email<TAB>name
+  command -v khard >/dev/null || return 0
+  khard email --parsable --remove-first-line -a "$1" -- "$2" 2>/dev/null |
+    awk -F'\t' 'NF >= 1 && $1 ~ /@/ { print $1 "\t" $2 }'
+}
+
 _complete() {
   # $1=book  $2=query
-  local file
+  local file books
   case "$1" in
-    work)     file="$EMAILBOOK_DIR/work-emailbook.txt" ;;
-    personal) file="$EMAILBOOK_DIR/personal-emailbook.txt" ;;
+    work)     file="$EMAILBOOK_DIR/work-emailbook.txt"; books="$KHARD_WORK" ;;
+    personal) file="$EMAILBOOK_DIR/personal-emailbook.txt"; books="$KHARD_PERSONAL" ;;
     *) echo "Unknown emailbook: $1" >&2; exit 1 ;;
   esac
-  [ -r "$file" ] || { echo "Emailbook not found: $file" >&2; exit 1; }
-  grep -i "$2" "$file" | awk '
+  {
+    _khard "$books" "$2"
+    [ -r "$file" ] && _emailbook "$file" "$2"
+  } | awk -F'\t' '!seen[tolower($1)]++'
+}
+
+_emailbook() {
+  # $1=file  $2=query
+  grep -i -- "$2" "$1" | awk '
     /^.* *<[^>]+>$/ {
       email=$0; gsub(/^.*<|>$/, "", email)
       name=$0;  gsub(/ *<[^>]+>$/, "", name)
