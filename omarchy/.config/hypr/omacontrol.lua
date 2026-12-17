@@ -25,3 +25,11 @@ hl.config({
   },
 })
 
+hl.monitor({
+  output = "desc:Apple Computer Inc Apple Panel 2753de58",
+  mode = "2560x1664@60.00",
+  scale = 3.2,
+  transform = 0,
+  vrr = 1,
+})
+

@@ -37,5 +37,4 @@
 -- hl.config({ misc = { vrr = 0 } })
 
 -- Kept from your earlier monitors.lua, which is saved as monitors.lua.bak.1795823984.
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1.6 })
-
+hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 3.2 })

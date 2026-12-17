@@ -33,6 +33,15 @@
     ortie = {
       url = "github:pimalaya/ortie";
     };
+    #
+    # Calinator (terminal calendar) -- not in nixpkgs. Its flake exposes
+    # packages for Linux systems only (x86_64-linux, aarch64-linux) and pins
+    # nixos-unstable itself; follow our nixpkgs so it builds against the same
+    # rustPlatform/glibc as everything else.
+    calinator = {
+      url = "github:smanookian/calinator";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ {
@@ -68,10 +77,20 @@
         calendula = inputs.calendula.packages.${hostConfig.system}.default;
         ortie = inputs.ortie.packages.${hostConfig.system}.default;
       };
+      # Upstream builds only for Linux (`forLinuxSystems` in its flake.nix), so
+      # Darwin hosts get `null` rather than an eval error. Mirrors `pimalaya`:
+      # a plain package in extraSpecialArgs, consumed by a home module.
+      calinator =
+        if systemInfo.platform == "darwin"
+        then null
+        else inputs.calinator.packages.${hostConfig.system}.default;
     in
+      # `inputs // { ... }` exposes every flake input by name. A generated
+      # package (e.g. `calinator`) must be listed in the inherit below, or the
+      # module receives the flake input object instead of the package.
       inputs
       // {
-        inherit self hostname isArch pimalaya;
+        inherit self hostname isArch pimalaya calinator;
         username = hostConfig.username;
         useremail = hostConfig.useremail;
         themeName = hostConfig.theme;

@@ -37,6 +37,26 @@
         "type": "github"
       }
     },
+    "calinator": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797514941,
+        "narHash": "sha256-RHmPUgfCFDsHWCdMCigRVrG4y5ln+P8PM+mlN7jHQxM=",
+        "owner": "smanookian",
+        "repo": "calinator",
+        "rev": "1ce670094fa4bf993cf9d0c9f7121084a31c48f7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "smanookian",
+        "repo": "calinator",
+        "type": "github"
+      }
+    },
     "cardamum": {
       "inputs": {
         "fenix": "fenix_2",
@@ -603,6 +623,7 @@
     "root": {
       "inputs": {
         "calendula": "calendula",
+        "calinator": "calinator",
         "cardamum": "cardamum",
         "darwin": "darwin",
         "determinate": "determinate",
