@@ -1,5 +1,6 @@
 {
   "braveApiKey": "!pass show API/KETCH_BRAVE_API_KEY",
+  "tinyfishApiKey": "!pass show API/TINYFISH_API_KEY",
   "degoogBaseUrl": "https://degoog.gerbil-matrix.ts.net",
   "degoogEngines": [
     "degoog-engine",

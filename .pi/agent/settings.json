@@ -28,11 +28,13 @@
     "npm:pi-typesafe",
     "npm:pi-vim",
     "npm:pi-web-access",
-    "https://github.com/earendil-works/pi-claude-code"
+    "https://github.com/earendil-works/pi-claude-code",
+    "npm:pi-mcp-adapter"
   ],
   "extensions": [
     "-extensions/omarchy/extensions/web-search.ts",
-    "-extensions/omarchy/extensions/footer.ts"
+    "-extensions/omarchy/extensions/footer.ts",
+    "-builtin:mcp"
   ],
   "enabledModels": [],
   "defaultProjectTrust": "ask",
@@ -41,7 +43,8 @@
   "fullscreenScrollbar": "always",
   "tuiMode": "regular",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1"
   },
   "notices": {
     "cacheMisses": true,
