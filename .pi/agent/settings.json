@@ -36,6 +36,9 @@
     "-extensions/omarchy/extensions/footer.ts",
     "-builtin:mcp"
   ],
+  "skills": [
+    "!~/.agents/skills/tinyfish-*"
+  ],
   "enabledModels": [],
   "defaultProjectTrust": "ask",
   "doubleEscapeAction": "tree",
@@ -53,3 +56,4 @@
     "reasoningDrops": true
   }
 }
+
