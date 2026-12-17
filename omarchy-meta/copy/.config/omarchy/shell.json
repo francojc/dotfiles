@@ -171,7 +171,14 @@
       "id": "io.github.mtolhuys.fathom"
     },
     {
-      "id": "io.github.sirjul1337.lock-explorer"
+      "id": "io.github.sirjul1337.lock-explorer",
+      "design": "sheet",
+      "themeDesigns": {
+        "ethereal": "my-dayline",
+        "starship": "sheet"
+      },
+      "openAs": "panel",
+      "tourSeen": true
     }
   ],
   "version": 1
