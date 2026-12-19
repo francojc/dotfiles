@@ -71,9 +71,9 @@ rows = [
     # The timer draws block numerals when it has the width for them and falls
     # back to plain text when it does not.
     { widget = "pomodoro", width = 17 },
-    # Mailbox.org tasks over CalDAV, via the external panel declared below.
+    # CalDAV tasks (Radicale), via the external panel declared below.
     # Swap back to "todo" for mirador's own local task list.
-    { widget = "mailbox",  width = 34 },
+    { widget = "tasks",    width = 34 },
     # What is next, from [agenda].file. Says how to point it at your .ics
     # until you do.
     { widget = "agenda",   width = 30 },
@@ -128,14 +128,15 @@ rows = [
 #   [plugins.config]
 #   answer = 42
 #
-# Mailbox.org tasks (CalDAV), from the jeridf.mailbox-tasks Omarchy plugin.
+# CalDAV tasks (Radicale), from the jeridf.caldav-tasks Omarchy plugin.
 # Credentials stay in `pass`; nothing secret goes in this file. The path must
 # be absolute: mirador does not expand `~` in a plugin command.
 [[plugins]]
-id = "mailbox"
-command = ["python3", "-I", "/home/jeridf/.config/omarchy/plugins/jeridf.mailbox-tasks/scripts/mirador-panel"]
+id = "tasks"
+command = ["python3", "-I", "/home/jeridf/.config/omarchy/plugins/jeridf.caldav-tasks/scripts/mirador-panel"]
 
 [plugins.config]
+url = "https://radicale.gerbil-matrix.ts.net/jerid/2658216984933289502/"
 refresh_minutes = 15
 show_completed = false
 watch = true   # overdue / arriving-from-elsewhere events go to the Watch Log
