@@ -46,16 +46,9 @@
         },
         {
           "id": "omarchy.tray"
-        },
-        {
-          "id": "omarchy.indicators"
         }
       ],
       "right": [
-        {
-          "collectionUrl": "https://dav.mailbox.org/caldav/MzU/",
-          "id": "jeridf.mailbox-tasks"
-        },
         {
           "id": "tmn73.calendar",
           "agendaPlacement": "beside",
@@ -75,6 +68,11 @@
           "reminderDetails": true,
           "rightClick": "join",
           "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "jeridf.caldav-tasks",
+          "collectionUrl": "https://radicale.gerbil-matrix.ts.net/jerid/2658216984933289502/",
+          "calinatorMirror": true
         },
         {
           "id": "omarchy.spacer",
@@ -122,6 +120,9 @@
       "tray": [
         {
           "id": "superwhisper.panel"
+        },
+        {
+          "id": "omarchy.indicators"
         },
         {
           "id": "omarchy.monitor"
