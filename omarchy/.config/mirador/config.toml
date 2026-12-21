@@ -60,43 +60,35 @@ check_for_updates = false
 # ---------------------------------------------------------------------------
 [layout]
 rows = [
-  { height = 26, panels = [
-    { widget = "clocks",   width = 26 },
+  { height = 22, panels = [
     # Wide enough for two months side by side on a normal terminal; it falls
     # back to one when the window is narrow.
-    { widget = "calendar", width = 34 },
+    { widget = "calendar", width = 59 },
+    { widget = "clocks",   width =  1 },
     { widget = "weather",  width = 40 },
   ] },
-  { height = 32, panels = [
+  { height = 26, panels = [
     # The timer draws block numerals when it has the width for them and falls
     # back to plain text when it does not.
-    { widget = "pomodoro", width = 17 },
+    { widget = "pomodoro", width = 37 },
     # CalDAV tasks (Radicale), via the external panel declared below.
     # Swap back to "todo" for mirador's own local task list.
-    { widget = "tasks",    width = 34 },
+    { widget = "tasks",    width = 30 },
     # What is next, from [agenda].file. Says how to point it at your .ics
     # until you do.
-    { widget = "agenda",   width = 30 },
-    # What happened while you were not looking. Empty most of the time, which
-    # is the point.
-    { widget = "watchlog", width = 34 },
+    { widget = "agenda",   width = 14 },
   ] },
   # The reading row. Both of these want width for prose rather than columns of
   # numbers, so they get a row to themselves rather than being squeezed in
   # beside the lists.
-  { height = 24, panels = [
-    { widget = "notes",    width = 36 },
-    { widget = "news",     width = 42 },
-    # Type a sum, press Enter. It sits on this row rather than beside the
-    # markets panel because a fifth panel down there would narrow `stocks`
-    # below the width its change column needs.
-    { widget = "calculator", width = 32 },
-  ] },
-  { height = 18, panels = [
+  { height = 34, panels = [
     # 30 keeps the change column at 120 columns; below a panel width of 35 the
     # markets grid drops it rather than clipping a number. 35 because the grid
     # needs 29, plus 2 for the selection marker and 4 for the frame.
-    { widget = "stocks",   width = 30 },
+    { widget = "stocks",   width =  1 },
+    { widget = "news",     width = 71 },
+  ] },
+  { height = 18, panels = [
     # Memory's cells come from the three panels that scale — the timer and the
     # two graphs — and none from the markets grid, which cannot give any.
     { widget = "cpu",      width = 17 },
@@ -269,7 +261,7 @@ zones = [
 # `longitude` explicitly to skip the lookup entirely.
 # ---------------------------------------------------------------------------
 [weather]
-location        = "Boston, Massachusetts"   # `L` changes this from the panel
+location        = "Winston-Salem, North Carolina"   # `L` changes this from the panel
 # latitude      = 42.3601
 # longitude     = -71.0589
 units           = "imperial"   # "imperial" (F, mph) or "metric" (C, km/h)
@@ -417,7 +409,7 @@ show_sparkline = true
 [calendar]
 months      = 2          # months across; more stack when there is height.
                          # At most 12 — a year is already the whole cycle
-week_starts = "sunday"   # sunday | monday
+week_starts = "monday"   # sunday | monday
 
 # The panel's own keys, written as under [keys] at the end of this file.
 [calendar.keys]
@@ -507,7 +499,7 @@ per_feed        = 4      # kept from each feed, so a chatty one cannot crowd
 # Only http and https links are opened.
 #
 #   open_command = ["open"]                                     # macOS
-#   open_command = ["xdg-open"]                                 # Linux
+open_command = ["xdg-open"]                                 # Linux
 #   open_command = ["rundll32", "url.dll,FileProtocolHandler"]  # Windows
 #
 # `y` copies the link instead, by asking the terminal (OSC 52). That needs no
@@ -515,12 +507,8 @@ per_feed        = 4      # kept from each feed, so a chatty one cannot crowd
 # open_command = []
 
 [[news.feeds]]
-name = "NASA"
-url  = "https://www.nasa.gov/news-release/feed/"
-
-[[news.feeds]]
-name = "PHYS.ORG"
-url  = "https://phys.org/rss-feed/space-news/"
+name = "PBS"
+url  = "https://www.pbs.org/newshour/feeds/rss/headlines"
 
 [[news.feeds]]
 name = "ARS TECHNICA"
