@@ -46,7 +46,11 @@ hl.unbind("SUPER + CTRL + RETURN")
 
 -- >>> Launcher / menu / panel layout
 -- Omarchy menu: SUPER+SPACE → SUPER+D (SUPER+SPACE now Launcher)
+-- (unbind first: stock SUPER+D is Omavoice, which moves to SUPER+ALT+V)
+hl.unbind("SUPER + D")
 o.bind("SUPER + D", "Omarchy menu", { menu = "root" })
+-- Omavoice disabled: echo canceller garbles the VM mic. Uncomment to re-enable.
+-- o.bind("SUPER + ALT + V", "Omavoice", "omarchy-voice toggle")
 
 -- Calendar plugin on SUPER+CTRL+C (was: Capture menu)
 o.rebind("SUPER + CTRL + C", "Calendar", { panel = "tmn73.calendar" })
