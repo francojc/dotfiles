@@ -46,11 +46,13 @@
         },
         {
           "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.indicators"
         }
       ],
       "right": [
         {
-          "id": "tmn73.calendar",
           "agendaPlacement": "beside",
           "announceTitleLimit": 12,
           "customFormat": "ddd MMM d HH:mm",
@@ -64,15 +66,14 @@
             "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
             "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
           ],
+          "id": "tmn73.calendar",
           "middleClick": "format",
           "reminderDetails": true,
           "rightClick": "join",
           "verticalFormat": "HH\n—\nmm"
         },
         {
-          "id": "jeridf.caldav-tasks",
-          "collectionUrl": "https://radicale.gerbil-matrix.ts.net/jerid/2658216984933289502/",
-          "calinatorMirror": true
+          "id": "jeridf.caldav-tasks"
         },
         {
           "id": "omarchy.spacer",
@@ -122,9 +123,6 @@
           "id": "superwhisper.panel"
         },
         {
-          "id": "omarchy.indicators"
-        },
-        {
           "id": "omarchy.monitor"
         },
         {
@@ -135,6 +133,11 @@
         },
         {
           "id": "tristonarmstrong.dictionary"
+        },
+        {
+          "id": "lock-explorer",
+          "source": "~/.config/omarchy/plugins/io.github.sirjul1337.lock-explorer/BarWidget.qml",
+          "type": "qml"
         },
         {
           "id": "io.github.hominluo.launcher"
@@ -172,14 +175,24 @@
       "id": "io.github.mtolhuys.fathom"
     },
     {
-      "id": "io.github.sirjul1337.lock-explorer",
+      "blankMs": 300000,
+      "boot": "follow",
       "design": "sheet",
+      "favorites": [
+        "terminal",
+        "weather"
+      ],
+      "followTheme": true,
+      "id": "io.github.sirjul1337.lock-explorer",
+      "openAs": "panel",
+      "powerActions": true,
       "themeDesigns": {
         "ethereal": "my-dayline",
+        "jade-horse": "sheet",
         "starship": "sheet"
       },
-      "openAs": "panel",
-      "tourSeen": true
+      "tourSeen": true,
+      "unlock": "fade"
     }
   ],
   "version": 1
