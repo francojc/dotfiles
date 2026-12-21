@@ -57,8 +57,7 @@ o.rebind("SUPER + CTRL + C", "Calendar", { panel = "tmn73.calendar" })
 -- Capture menu → CTRL+ALT tier (was: Screenshot; still in Capture menu)
 o.rebind("SUPER + CTRL + ALT + C", "Capture menu", { menu = "capture" })
 
--- Caldav-tasks plugin on SUPER+ALT+T
-o.bind("SUPER + ALT + T", "Caldav Tasks", "omarchy-shell jeridf.caldav-tasks toggle")
+o.bind("SUPER + ALT + T", "CalDAV Tasks", "omarchy-shell jeridf.caldav-tasks toggle")
 
 -- Weather plugin on SUPER+CTRL+W (was: Background switcher)
 o.rebind("SUPER + CTRL + W", "Weather", { panel = "owee.weather" })
