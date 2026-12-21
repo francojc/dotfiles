@@ -49,9 +49,6 @@
         },
         {
           "id": "omarchy.indicators"
-        },
-        {
-          "id": "io.github.hominluo.launcher"
         }
       ],
       "right": [
@@ -141,6 +138,9 @@
           "id": "lock-explorer",
           "source": "~/.config/omarchy/plugins/io.github.sirjul1337.lock-explorer/BarWidget.qml",
           "type": "qml"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
         }
       ]
     },
@@ -172,9 +172,6 @@
       "id": "jeffrey.glyphs"
     },
     {
-      "id": "io.github.mtolhuys.fathom"
-    },
-    {
       "blankMs": 300000,
       "boot": "follow",
       "design": "sheet",
@@ -193,6 +190,9 @@
       },
       "tourSeen": true,
       "unlock": "fade"
+    },
+    {
+      "id": "io.github.codesmith28.omalt-tab"
     }
   ],
   "version": 1

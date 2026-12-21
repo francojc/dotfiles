@@ -1,15 +1,16 @@
 # dir	git-url	commit  (regenerate: omarchy-dotfiles plugins --capture)
+io.github.codesmith28.omalt-tab	https://github.com/Codesmith28/omalt-tab.git	e6657daf4a05ac575572dcc2fcf8e53c24f0ca17
 io.github.hominluo.launcher	https://github.com/hominluo/omarchy-launcher.git	46e1b2a5b41612cc89d797dea8da3283d91eeca8
 io.github.leoaba.sidecar	https://github.com/LeoAba/omarchy-sidecar-leoaba	ee9402ea07910feff32606cf16597823e4a78e1e
-io.github.mtolhuys.fathom	https://github.com/mtolhuys/fathom.git	e8d31e1a4e56d3b58eeb821ed9e52ce4909dbc6a
-io.github.sirjul1337.lock-explorer	https://github.com/SirJul1337/omarchy-lock-explorer.git	29f7225cc867083a8ca891fb1fcccf7a21da79e4
-io.github.twiking.omacontrol	https://github.com/twiking/omacontrol.git	3294c1c9af54b6c7da480bbc1db9d06b91cedb4c
-io.github.yassinesawahi.phone	https://github.com/YassineSawahi/omarchy-phone.git	40ed62faad64c5573a7f0b7e2dd59882a691978b
-jankeesvw.notification-center	https://github.com/jankeesvw/omarchy-notification-center.git	717221b2d122857ac9bd76b5e9471f27240a3851
+io.github.mtolhuys.fathom	https://github.com/mtolhuys/fathom.git	98856b78908d35a977a508cf8974b3fa6b4f5a46
+io.github.sirjul1337.lock-explorer	https://github.com/SirJul1337/omarchy-lock-explorer.git	74d73c84e0ab8ee877eb8a68c10db3772588e9c7
+io.github.twiking.omacontrol	https://github.com/twiking/omacontrol.git	631da00ec5aaa9866cc593952a393facdf1eb8cf
+io.github.yassinesawahi.phone	https://github.com/YassineSawahi/omarchy-phone.git	cebd0775cdb457dd25e043ba7569bc73c07936a9
+jankeesvw.notification-center	https://github.com/jankeesvw/omarchy-notification-center.git	01c3078d20ac04abba14aa8b9fdf36532b182c05
 jeffrey.glyphs	https://github.com/CornillieJ/omarchy-glyphs.git	635bd689d4966a6844f5331c873eb89b9f1479c5
 jeridf.caldav-tasks	git@github.com:francojc/omarchy-caldav-tasks.git	9be473afcc69f70cb492385c8735a8b0d790e702
-owee.weather	https://github.com/Plapie690/omarchy-owee.git	7f16f28ebfd1d1a6ab1d6b824960cf4a59eac50a
-tmn73.calendar	https://github.com/tmn73/omarchy-calendar.git	2e9fa1ce8c534cf5a0f21fd3aa84f59b55f2e59b
+owee.weather	https://github.com/Plapie690/omarchy-owee.git	e7ad52bfb9a730f6c2c1644bf30496d84a68f449
+tmn73.calendar	https://github.com/tmn73/omarchy-calendar.git	e14d54254c3852cef09d6e802692e2838cecfbdc
 tornikegomareli.spaces	https://github.com/tornikegomareli/omarchy-spaces.git	a95724534ff5d2369b4c5e19649a6aa8f1216ca1
 tristonarmstrong.dictionary	https://github.com/tristonarmstrong/omarchy-dictionary.git	55701784087e39fca87aa6ba1bc34c5e5065ed9e
 vispobish.snitch	https://github.com/vispobish01-netizen/omarchy-snitch.git	f548443e924856f0ee3fcdd8f2bd8e5ee2e71fe8
