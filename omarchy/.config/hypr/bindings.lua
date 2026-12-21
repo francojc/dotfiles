@@ -78,3 +78,9 @@ hl.unbind("ALT + Alt_R")
 
 --- PIN at end
 --- ...
+
+-- >>> omalt-tab >>>
+local omalt_tab_binding = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins/io.github.codesmith28.omalt-tab/hypr/bindings.lua"
+local f_omalt = io.open(omalt_tab_binding, "r")
+if f_omalt then f_omalt:close(); dofile(omalt_tab_binding) end
+-- <<< omalt-tab <<<

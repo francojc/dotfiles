@@ -11,7 +11,7 @@
   "defaultThinkingLevel": "medium",
   "theme": "dark",
   "externalEditor": "nvim",
-  "hideThinkingBlock": true,
+  "hideThinkingBlock": false,
   "outputPad": 0,
   "transport": "auto",
   "terminal": {
