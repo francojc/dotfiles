@@ -49,6 +49,9 @@
         },
         {
           "id": "omarchy.indicators"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
         }
       ],
       "right": [
@@ -138,9 +141,6 @@
           "id": "lock-explorer",
           "source": "~/.config/omarchy/plugins/io.github.sirjul1337.lock-explorer/BarWidget.qml",
           "type": "qml"
-        },
-        {
-          "id": "io.github.hominluo.launcher"
         }
       ]
     },
