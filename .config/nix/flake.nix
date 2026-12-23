@@ -42,6 +42,13 @@
       url = "github:smanookian/calinator";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    #
+    # Freefall (unofficial OpenAI Skydive client) -- not in nixpkgs. Linux only.
+    # Keeps its own nixpkgs pin, so we run the dependency set upstream builds
+    # against. Update with `nix flake update freefall`.
+    freefall = {
+      url = "github:colonelpanic8/freefall";
+    };
   };
 
   outputs = inputs @ {

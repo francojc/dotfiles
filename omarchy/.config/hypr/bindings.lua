@@ -72,6 +72,25 @@ o.bind("SUPER + CTRL + SHIFT + B", "Bluetooth", { panel = "omarchy.bluetooth" })
 o.bind("SUPER + CTRL + G", "Special Characters", "omarchy-shell shell toggle jeffrey.glyphs")
 -- <<<
 
+-- >>> Freefall (Skydive client): SUPER+ALT+D opens the bar, or refocuses it if
+-- it is already running. Installed by Nix on Omarchy-Air only, so skip the bind
+-- on hosts without it.
+local freefall_bin = (os.getenv("HOME") or "") .. "/.nix-profile/bin/freefall"
+local f_freefall = io.open(freefall_bin, "r")
+if f_freefall then
+  f_freefall:close()
+  o.bind("SUPER + ALT + D", "Freefall", { launch = freefall_bin .. " --mode linux --bar --idle-timeout 180" })
+  -- The window is transparent around a rounded pill: no title bar or frame.
+  o.window("^freefall-bar$", {
+    float = true,
+    decorate = false,
+    no_shadow = true,
+    no_blur = true,
+    ["hyprbars:no_bar"] = true,
+  })
+end
+-- <<< Freefall
+
 -- >>> dictation: Right Alt is the Spanish compose key; no push-to-talk on it.
 hl.unbind("ALT + Alt_R")
 -- <<< dictation
