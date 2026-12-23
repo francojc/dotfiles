@@ -20,7 +20,7 @@
           "iconHighlight": "dot",
           "labelStyle": "number",
           "maxIcons": 3,
-          "perMonitor": false,
+          "perMonitor": true,
           "pillHeight": 25,
           "pillPadding": 10,
           "pillShape": "auto",
