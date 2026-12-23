@@ -30,9 +30,29 @@
 o.rebind("SUPER + SHIFT + RETURN", "Browser", { launch = "helium-browser" })
 
 -- strata-installer: file-manager start
-hl.unbind("SUPER + SHIFT + F")
+do
+  -- Strata forwards launches to its running process, so PID-based rules miss
+  -- those windows. Only claim the next Strata window after this shortcut.
+  local pending
+  hl.on("window.open", function(window)
+    if not pending or window.class ~= "io.github.lgse.Strata" then return end
+    pending = nil
+    local target = "address:" .. window.address
+    hl.dispatch(hl.dsp.window.float({ action = "on", window = target }))
+    hl.dispatch(hl.dsp.window.center({ window = target }))
+  end)
+
+  o.rebind("SUPER + SHIFT + F", "File manager (floating)", function()
+    if pending then return end
+    local request = {}
+    pending = request
+    hl.timer(function()
+      if pending == request then pending = nil end
+    end, { timeout = 3000, type = "oneshot" })
+    hl.exec_cmd(o.launch("/usr/bin/strata"))
+  end)
+end
 hl.unbind("SUPER + ALT + SHIFT + F")
-o.bind("SUPER + SHIFT + F", "File manager", { launch = "/usr/bin/strata" })
 o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", 'uwsm-app -- /usr/bin/strata "$(omarchy-cmd-terminal-cwd)"')
 
 -- >>> io.github.hominluo.launcher managed hotkeys (edit with: bash ~/.config/omarchy/plugins/io.github.hominluo.launcher/setup.sh --hotkey "...") >>>
@@ -103,3 +123,7 @@ local omalt_tab_binding = (os.getenv("HOME") or "") .. "/.config/omarchy/plugins
 local f_omalt = io.open(omalt_tab_binding, "r")
 if f_omalt then f_omalt:close(); dofile(omalt_tab_binding) end
 -- <<< omalt-tab <<<
+
+-- Switch local workspaces even while gliff has captured the keyboard
+o.bind("SUPER + CTRL + ALT + LEFT", "Previous local workspace", hl.dsp.focus({ workspace = "m-1" }), { dont_inhibit = true })
+o.bind("SUPER + CTRL + ALT + RIGHT", "Next local workspace", hl.dsp.focus({ workspace = "m+1" }), { dont_inhibit = true })
