@@ -4,55 +4,57 @@
     "layout": {
       "center": [],
       "centerBegin": [],
-      "centerEnd": [
-        {
-          "id": "omarchy.system-update"
-        },
-        {
-          "autoRefresh": true,
-          "formatMode": "english",
-          "id": "owee.weather",
-          "preferencesVersion": 1,
-          "temperatureMode": "F"
-        }
-      ],
+      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
         },
         {
+          "id": "tornikegomareli.spaces",
           "activeStyle": "solid",
           "animations": false,
           "boldActive": true,
           "dimUnfocused": false,
           "hideEmpty": false,
           "holdSuperNumbers": false,
-          "iconHighlight": "tile",
-          "id": "tornikegomareli.spaces",
+          "iconHighlight": "dot",
           "labelStyle": "number",
           "maxIcons": 3,
-          "perMonitor": true,
+          "perMonitor": false,
           "pillHeight": 25,
           "pillPadding": 10,
-          "pillShape": "oval",
+          "pillShape": "auto",
           "previewActive": true,
           "previewLive": false,
           "previewStyle": "workspace",
-          "showApps": "all"
-        },
-        {
-          "id": "omarchy.spacer",
-          "size": 12
-        },
-        {
-          "id": "omarchy.tray"
+          "showApps": "all",
+          "chromiumFavicons": false,
+          "pillColors": "theme",
+          "pillBorder": false,
+          "density": "compact",
+          "previews": false,
+          "movePointer": false
         },
         {
           "id": "omarchy.indicators"
+        },
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "omarchy.tray"
         }
       ],
       "right": [
         {
+          "autoRefresh": true,
+          "formatMode": "english",
+          "id": "owee.weather",
+          "preferencesVersion": 1,
+          "temperatureMode": "F"
+        },
+        {
+          "id": "tmn73.calendar",
           "agendaPlacement": "beside",
           "announceTitleLimit": 12,
           "customFormat": "ddd MMM d HH:mm",
@@ -66,25 +68,15 @@
             "c_e33d6bd2b1158a517cbfc5a5d46d688a6a91250735cb4abf783da83dd3c7b6fb@group.calendar.google.com",
             "wfu.edu_r4ojj0ivt8k7ci6l7p5khbvovc@group.calendar.google.com"
           ],
-          "id": "tmn73.calendar",
           "middleClick": "format",
           "reminderDetails": true,
           "rightClick": "join",
-          "verticalFormat": "HH\n—\nmm"
+          "verticalFormat": "HH\n—\nmm",
+          "calendarView": "month"
         },
         {
-          "id": "jeridf.caldav-tasks"
-        },
-        {
-          "id": "omarchy.spacer",
-          "size": 12
-        },
-        {
-          "id": "vispobish.snitch",
-          "liveWatch": false
-        },
-        {
-          "id": "io.github.leoaba.sidecar"
+          "id": "jeridf.caldav-tasks",
+          "calinatorMirror": false
         },
         {
           "id": "io.github.yassinesawahi.phone"
@@ -116,14 +108,23 @@
         },
         {
           "id": "jankeesvw.notification-center"
+        },
+        {
+          "id": "omarchy.camera"
+        },
+        {
+          "id": "tmn73.update-explainer"
         }
       ],
       "tray": [
         {
+          "id": "omarchy.monitor"
+        },
+        {
           "id": "superwhisper.panel"
         },
         {
-          "id": "omarchy.monitor"
+          "id": "io.github.leoaba.sidecar"
         },
         {
           "id": "omarchy.bluetooth"
@@ -138,6 +139,10 @@
           "id": "lock-explorer",
           "source": "~/.config/omarchy/plugins/io.github.sirjul1337.lock-explorer/BarWidget.qml",
           "type": "qml"
+        },
+        {
+          "id": "vispobish.snitch",
+          "liveWatch": false
         },
         {
           "id": "io.github.hominluo.launcher"
@@ -164,30 +169,25 @@
     "visibility": "always"
   },
   "idle": {
-    "lock": 300,
-    "screensaver": 150
+    "lock": 1560,
+    "screensaver": 900
   },
   "plugins": [
     {
       "id": "jeffrey.glyphs"
     },
     {
+      "id": "io.github.sirjul1337.lock-explorer",
       "blankMs": 300000,
       "boot": "follow",
-      "design": "sheet",
+      "design": "wordclock",
       "favorites": [
         "terminal",
         "weather"
       ],
       "followTheme": true,
-      "id": "io.github.sirjul1337.lock-explorer",
       "openAs": "panel",
       "powerActions": true,
-      "themeDesigns": {
-        "ethereal": "my-dayline",
-        "jade-horse": "sheet",
-        "starship": "sheet"
-      },
       "tourSeen": true,
       "unlock": "fade"
     },
