@@ -113,7 +113,8 @@
           "id": "omarchy.camera"
         },
         {
-          "id": "tmn73.update-explainer"
+          "id": "tmn73.update-explainer",
+          "reportInTerminal": true
         }
       ],
       "tray": [
