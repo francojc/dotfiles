@@ -13,8 +13,17 @@ hl.config({
       render_power = 4,
     },
     rounding = 5,
+    rounding_power = 2.60,
     shadow = {
       enabled = true,
+    },
+  },
+})
+
+hl.config({
+  group = {
+    groupbar = {
+      rounding = 2,
     },
   },
 })
@@ -25,6 +34,18 @@ hl.config({
   },
 })
 
+hl.config({
+  general = {
+    snap = {
+      enabled = true,
+    },
+  },
+})
+
+
+-- Full opacity: Omarchy tags every window and fades it to 0.985, which
+-- multiplies with the opacity settings, so 100% renders at 98.5%.
+o.window(".*", { opacity = "1.0 1.0" })
 
 -- Workspaces set up from the Workspaces page.
 hl.monitor({
