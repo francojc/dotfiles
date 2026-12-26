@@ -3,7 +3,11 @@
     "background": "none",
     "layout": {
       "center": [],
-      "centerBegin": [],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
       "centerEnd": [],
       "left": [
         {
@@ -34,9 +38,6 @@
           "density": "compact",
           "previews": false,
           "movePointer": false
-        },
-        {
-          "id": "omarchy.indicators"
         },
         {
           "id": "omarchy.system-update"

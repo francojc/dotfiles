@@ -165,7 +165,7 @@
       set -g status-left-length 40
       set -g window-status-current-format ' #I:#W#F '
 
-      set -g status-right ' ▌   #P ▌   #h ▌ %H:%M '
+      set -g status-right '#{?client_prefix,PREFIX ,}#{?window_zoomed_flag,ZOOM, } ▌   #P ▌   #h ▌ %H:%M '
       set -g status-right-length 110
 
       # Pane border colors

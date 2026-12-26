@@ -159,7 +159,7 @@
       set -g window-status-current-format '#[fg=${theme.colors.yellow},bg=default] #I #[fg=${theme.colors.yellow}]#W'
 
       # Right side with theme colors
-      set -g status-right '#[fg=${theme.colors.bright_red}]▌   #P #[fg=${theme.colors.accent}]▌   #h #[fg=${theme.colors.green}]▌ %H:%M #[fg=${theme.colors.yellow}]▌ #(~/.config/tmux/tmux-weather.sh) '
+      set -g status-right '#{?client_prefix,PREFIX ,}#{?window_zoomed_flag,ZOOM, }#[fg=${theme.colors.bright_red}]▌   #P #[fg=${theme.colors.accent}]▌   #h #[fg=${theme.colors.green}]▌ %H:%M #[fg=${theme.colors.yellow}]▌ #(~/.config/tmux/tmux-weather.sh) '
       set -g status-right-length 110
       set -g status-interval 60
 
