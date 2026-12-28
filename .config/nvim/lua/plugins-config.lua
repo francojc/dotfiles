@@ -322,6 +322,7 @@ local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 -- Bash (bash-language-server)
 vim.lsp.config.bashls = {
+	cmd = { "bash-language-server", "start" },
 	capabilities = capabilities,
 	filetypes = { "sh", "bash" },
 }
@@ -427,6 +428,7 @@ vim.lsp.config("lua_ls", {
 
 -- Python (pyright)
 vim.lsp.config.pyright = {
+	cmd = { "pyright-langserver", "--stdio" },
 	capabilities = capabilities,
 	filetypes = { "python" },
 	settings = {
@@ -481,6 +483,9 @@ vim.lsp.config.r_language_server = {
 
 -- YAML (yaml-language-server) - for Quarto configuration
 local function get_quarto_resource_path()
+	if vim.fn.executable("quarto") == 0 then
+		return nil
+	end
 	-- error handling for io.popen
 	local ok, f = pcall(io.popen, "quarto --paths", "r")
 	if not ok or not f then
@@ -506,6 +511,7 @@ local quarto_schema_path = resource_path and (resource_path .. "/schemas/quarto-
 
 if quarto_schema_path then
 	vim.lsp.config.yamlls = {
+		cmd = { "yaml-language-server", "--stdio" },
 		capabilities = capabilities,
 		filetypes = { "yaml", "yml" },
 		settings = {
@@ -520,6 +526,7 @@ if quarto_schema_path then
 	}
 else
 	vim.lsp.config.yamlls = {
+		cmd = { "yaml-language-server", "--stdio" },
 		capabilities = capabilities,
 		filetypes = { "yaml", "yml" },
 	}
@@ -529,6 +536,7 @@ end
 
 -- Markdown (marksman)
 vim.lsp.config.marksman = {
+	cmd = { "marksman", "server" },
 	capabilities = capabilities,
 	filetypes = { "markdown" },
 }
@@ -593,8 +601,12 @@ vim.api.nvim_create_autocmd("FileType", {
 			yml = "yamlls",
 		}
 		local server = server_map[vim.bo[args.buf].filetype]
-		if server then
-			vim.lsp.enable(server)
+		-- Only enable servers installed on this machine.
+		for _, name in ipairs(type(server) == "table" and server or { server }) do
+			local cmd = (vim.lsp.config[name] or {}).cmd
+			if type(cmd) == "table" and vim.fn.executable(cmd[1]) == 1 then
+				vim.lsp.enable(name)
+			end
 		end
 	end,
 })
@@ -838,12 +850,14 @@ vim.api.nvim_create_autocmd("FileType", {
 require("nvim-highlight-colors").setup({})
 
 ---| Yazi ----------------------------------
-vim.g.loaded_netrwPlugin = 1
-require("yazi").setup({
-	open_for_directories = true,
-	floating_window_scaling_factor = 0.95,
-	yazi_floating_window_border = "single",
-})
+if vim.fn.executable("yazi") == 1 then -- else keep netrw
+	vim.g.loaded_netrwPlugin = 1
+	require("yazi").setup({
+		open_for_directories = true,
+		floating_window_scaling_factor = 0.95,
+		yazi_floating_window_border = "single",
+	})
+end
 
 ---==========================================================
 ---==== LAZY PLUGINS ====
@@ -883,6 +897,12 @@ local function setup_obsidian()
 		vim.notify("obsidian.nvim: current directory no longer exists; skipping setup", vim.log.levels.WARN)
 		return
 	end
+	local workspaces = vim.tbl_filter(function(ws)
+		return vim.fn.isdirectory(vim.fn.expand(ws.path)) == 1
+	end, obsidian_workspaces)
+	if #workspaces == 0 then
+		return -- no vault on this machine
+	end
 	require("obsidian").setup({
 		legacy_commands = false,
 		ui = { enable = false },
@@ -892,7 +912,7 @@ local function setup_obsidian()
 		note_id_func = function(id, dir)
 			return id
 		end,
-		workspaces = obsidian_workspaces,
+		workspaces = workspaces,
 		daily_notes = {
 			folder = "plan/daily/",
 			template = "Daily.md",
@@ -930,6 +950,9 @@ local ft_lazy = {
 		{
 			"image.nvim",
 			function()
+				if vim.fn.executable("magick") == 0 then
+					return
+				end
 				require("image").setup({
 					processor = "magick_cli",
 					integrations = {
