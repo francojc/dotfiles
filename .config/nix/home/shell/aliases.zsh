@@ -3,6 +3,8 @@
 # --- META ALIASES ---
 # Git workflow shortcut - combines git add, commit, pull, and push operations
 alias gaclp='gaa && pi-commit && gpl && gp' # Git add, commit, pull, and push
+alias pi='pi update --extensions && pi'
+
 
 # --- DIRECTORY NAVIGATION ---
 # Basic directory navigation for quick path movement
