@@ -47,7 +47,7 @@ r() {
   fi
 
   local output_cmd="wl-copy"
-  if [[ "$print_only" == "-p" ]]; then
+  if [[ "$print_only" == "-p" ]] || ! command -v wl-copy &>/dev/null; then
     output_cmd="cat"
   fi
 

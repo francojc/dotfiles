@@ -13,21 +13,27 @@ alias ...='cd ../..'
 alias c='clear'
 
 # --- FILE LISTING (eza) ---
-alias ls='eza --dereference --no-quotes --icons=auto --color=auto --ignore-glob=".DS_Store"'
-alias la='ls --almost-all'
-alias ll='ls --long --time-style=relative --ignore-glob=.git'
-alias lla='la --long --time-style=relative --ignore-glob=.git'
-alias lt='ls --tree --level=2 --ignore-glob=.git'
-alias llt='ll --tree --level=2 --ignore-glob=.git'
-alias lat='lla --tree --level=2 --ignore-glob=.git'
+if command -v eza &>/dev/null; then
+  alias ls='eza --dereference --no-quotes --icons=auto --color=auto --ignore-glob=".DS_Store"'
+  alias la='ls --almost-all'
+  alias ll='ls --long --time-style=relative --ignore-glob=.git'
+  alias lla='la --long --time-style=relative --ignore-glob=.git'
+  alias lt='ls --tree --level=2 --ignore-glob=.git'
+  alias llt='ll --tree --level=2 --ignore-glob=.git'
+  alias lat='lla --tree --level=2 --ignore-glob=.git'
+else
+  alias la='ls --almost-all'
+  alias ll='ls -l'
+  alias lla='ls -l --almost-all'
+fi
 
 # fd: include hidden files, skip .git
 alias fd="fd --hidden --exclude '.git'"
 
 # --- FILE UTILITIES ---
 alias tree='tree -C'
-alias cat='bat'
-alias df='duf'
+command -v bat &>/dev/null && alias cat='bat'
+command -v duf &>/dev/null && alias df='duf'
 
 # Interactive copy/move/remove, verbose
 alias cp='cp -iv'

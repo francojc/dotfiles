@@ -20,22 +20,39 @@ source "$HOME/.config/bash/env.bash"
 # --- 3. Stop here for non-interactive shells ---
 [[ $- != *i* ]] && return
 
+_omarchy=
+[[ -r ${OMARCHY_PATH:-/usr/share/omarchy}/default/bash/envs ]] && _omarchy=1
+
 # --- 4. ble.sh line editor (AUR blesh-git 0.4+; Starship needs _ble_version >= 400) ---
 # Hooks (tirith PREEXEC, vi cursor) live in ~/.config/bash/blerc.
-bind -f "$OMARCHY_PATH/default/bash/inputrc"
+if [[ -n $_omarchy ]]; then
+  bind -f "$OMARCHY_PATH/default/bash/inputrc"
+else
+  # SSH and container sessions can land in the C locale; set it before ble.sh.
+  [[ -z ${LANG-} ]] && export LANG=C.UTF-8
+  bind -f "$HOME/.config/bash/inputrc"
+fi
 if [[ -r /usr/share/blesh/ble.sh ]]; then
   _blesh=/usr/share/blesh/ble.sh
 elif [[ -r $HOME/.nix-profile/share/blesh/ble.sh ]]; then
   _blesh=$HOME/.nix-profile/share/blesh/ble.sh
+elif [[ -r $HOME/.local/share/blesh/ble.sh ]]; then
+  _blesh=$HOME/.local/share/blesh/ble.sh
 fi
 if [[ -n ${_blesh-} ]]; then
   source "$_blesh" --attach=none --rcfile="$HOME/.config/bash/blerc"
   unset _blesh
 fi
 
-# --- 5. Omarchy's aliases, functions and defaults. Don't edit those; override below. ---
-# Local copy of $OMARCHY_PATH/default/bash/rc tuned for ble.sh; see its header.
-source "$HOME/.config/bash/omarchy.bash"
+# --- 5. Base shell defaults. Don't edit Omarchy's; override below. ---
+# omarchy.bash is a copy of $OMARCHY_PATH/default/bash/rc tuned for ble.sh;
+# portable.bash stands in for it on other hosts (servers).
+if [[ -n $_omarchy ]]; then
+  source "$HOME/.config/bash/omarchy.bash"
+else
+  source "$HOME/.config/bash/portable.bash"
+fi
+unset _omarchy
 
 # --- 6. Interactive options and personal modules ---
 set -o vi
@@ -47,6 +64,9 @@ unset _f
 
 # --- 7. Tool integrations ---
 [[ -r $HOME/.config/bash/integrations.bash ]] && source "$HOME/.config/bash/integrations.bash"
+
+# Per-host settings, never synced.
+[[ -r $HOME/.bashrc.local ]] && source "$HOME/.bashrc.local"
 
 # --- 8. Final PATH pin, then attach ble.sh ---
 _pin_bob_nvim
