@@ -7,3 +7,6 @@
 # Entries may be files or directories (directories sync recursively).
 .config/omarchy/themes/magestic-storm
 .config/aether/blueprints/Magestic-Storm.json
+# Launcher preferences. Launcher regenerates its block in the shared hypr/bindings.lua
+# from this file, so if machines differ here, saving a hotkey on one wipes the other's.
+.config/omarchy-launcher/settings.json

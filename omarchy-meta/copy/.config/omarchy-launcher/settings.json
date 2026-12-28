@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "commands": {
+    "ql:link-mwz92l4i": {
+      "favorite": true
+    },
+    "cmd:wm-maximize": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "SUPER + CTRL + m",
+      "hotkeyTitle": "Maximize"
+    },
+    "cmd:wm-left-half": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "CTRL + ALT + h",
+      "hotkeyTitle": "Left Half"
+    },
+    "cmd:wm-right-half": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "CTRL + ALT + l",
+      "hotkeyTitle": "Right Half"
+    },
+    "cmd:wm-top-right": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "SUPER + CTRL + ALT + l",
+      "hotkeyTitle": "Top Right Quarter"
+    },
+    "cmd:wm-top-left": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "SUPER + CTRL + ALT + h",
+      "hotkeyTitle": "Top Left Quarter"
+    },
+    "cmd:wm-bottom-left": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "SUPER + CTRL + SHIFT + h",
+      "hotkeyTitle": "Bottom Left Quarter"
+    },
+    "cmd:wm-bottom-right": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "SUPER + CTRL + SHIFT + l",
+      "hotkeyTitle": "Bottom Right Quarter"
+    },
+    "cmd:wm-center-half": {
+      "enabled": true,
+      "alias": "",
+      "hotkey": "CTRL + ALT + i",
+      "hotkeyTitle": "Center Half"
+    }
+  },
+  "favoritesOrder": [
+    "ql:link-mwz92l4i"
+  ],
+  "hotkey": "SUPER + SPACE",
+  "fallbackCommands": [
+    "ql:link-mx5enrhf",
+    "ql:duckduckgo",
+    "ql:github",
+    "ql:link-mxs0aoag",
+    "cmd:files",
+    "ql:archwiki",
+    "ql:link-mwzo515w",
+    "ql:wikipedia",
+    "ql:aur",
+    "ql:link-mxfddcqy",
+    "ql:youtube",
+    "ql:link-mxb8vruy",
+    "ql:link-mx9v84zq",
+    "ql:link-mx6etlbj"
+  ]
+}

@@ -58,6 +58,22 @@ o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", 'uwsm-app -- /usr/bin/st
 -- >>> io.github.hominluo.launcher managed hotkeys (edit with: bash ~/.config/omarchy/plugins/io.github.hominluo.launcher/setup.sh --hotkey "...") >>>
 hl.unbind("SUPER + SPACE")
 o.bind("SUPER + SPACE", "Launcher", "omarchy-shell shell toggle io.github.hominluo.launcher")
+hl.unbind("SUPER + CTRL + SHIFT + H")
+o.bind("SUPER + CTRL + SHIFT + H", "Bottom Left Quarter", "omarchy-shell io.github.hominluo.launcher run cmd:wm-bottom-left")
+hl.unbind("SUPER + CTRL + SHIFT + L")
+o.bind("SUPER + CTRL + SHIFT + L", "Bottom Right Quarter", "omarchy-shell io.github.hominluo.launcher run cmd:wm-bottom-right")
+hl.unbind("CTRL + ALT + I")
+o.bind("CTRL + ALT + I", "Center Half", "omarchy-shell io.github.hominluo.launcher run cmd:wm-center-half")
+hl.unbind("CTRL + ALT + H")
+o.bind("CTRL + ALT + H", "Left Half", "omarchy-shell io.github.hominluo.launcher run cmd:wm-left-half")
+hl.unbind("SUPER + CTRL + M")
+o.bind("SUPER + CTRL + M", "Maximize", "omarchy-shell io.github.hominluo.launcher run cmd:wm-maximize")
+hl.unbind("CTRL + ALT + L")
+o.bind("CTRL + ALT + L", "Right Half", "omarchy-shell io.github.hominluo.launcher run cmd:wm-right-half")
+hl.unbind("SUPER + CTRL + ALT + H")
+o.bind("SUPER + CTRL + ALT + H", "Top Left Quarter", "omarchy-shell io.github.hominluo.launcher run cmd:wm-top-left")
+hl.unbind("SUPER + CTRL + ALT + L")
+o.bind("SUPER + CTRL + ALT + L", "Top Right Quarter", "omarchy-shell io.github.hominluo.launcher run cmd:wm-top-right")
 -- <<< io.github.hominluo.launcher managed hotkeys <<<
 
 -- >>> omacontrol bindings (generated; edit them in OmaControl)

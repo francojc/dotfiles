@@ -73,7 +73,8 @@
           "reminderDetails": true,
           "rightClick": "join",
           "verticalFormat": "HH\n—\nmm",
-          "calendarView": "month"
+          "calendarView": "month",
+          "weekStartDay": "monday"
         },
         {
           "id": "jeridf.caldav-tasks",

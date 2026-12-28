@@ -1,16 +1,16 @@
 # dir	git-url	commit  (regenerate: omarchy-dotfiles plugins --capture)
 io.github.codesmith28.omalt-tab	https://github.com/Codesmith28/omalt-tab.git	3c25fe71d081497b684679fccb6eb8cf825cc291
-io.github.hominluo.launcher	https://github.com/hominluo/omarchy-launcher.git	46e1b2a5b41612cc89d797dea8da3283d91eeca8
+io.github.hominluo.launcher	https://github.com/hominluo/omarchy-launcher.git	9b4cfaa0bcba41263b27a718a6c5c91138fdb6c5
 io.github.leoaba.sidecar	https://github.com/LeoAba/omarchy-sidecar-leoaba	ee9402ea07910feff32606cf16597823e4a78e1e
 io.github.mtolhuys.fathom	https://github.com/mtolhuys/fathom.git	e8d31e1a4e56d3b58eeb821ed9e52ce4909dbc6a
 io.github.sirjul1337.lock-explorer	https://github.com/SirJul1337/omarchy-lock-explorer.git	3750082fbec2054fa4586738de69b21884488441
-io.github.twiking.omacontrol	https://github.com/twiking/omacontrol.git	3294c1c9af54b6c7da480bbc1db9d06b91cedb4c
+io.github.twiking.omacontrol	https://github.com/twiking/omacontrol.git	0e8a12c29718db9a1331da1ad8a8b8ead1c6eb65
 io.github.yassinesawahi.phone	https://github.com/YassineSawahi/omarchy-phone.git	40ed62faad64c5573a7f0b7e2dd59882a691978b
-jankeesvw.notification-center	https://github.com/jankeesvw/omarchy-notification-center.git	717221b2d122857ac9bd76b5e9471f27240a3851
+jankeesvw.notification-center	https://github.com/jankeesvw/omarchy-notification-center.git	f83cd7f5a49bcba58a81d22a2565b2b202692722
 jeffrey.glyphs	https://github.com/CornillieJ/omarchy-glyphs.git	635bd689d4966a6844f5331c873eb89b9f1479c5
 jeridf.caldav-tasks	git@github.com:francojc/omarchy-caldav-tasks.git	9be473afcc69f70cb492385c8735a8b0d790e702
 owee.weather	https://github.com/Plapie690/omarchy-owee.git	7f16f28ebfd1d1a6ab1d6b824960cf4a59eac50a
-tmn73.calendar	https://github.com/tmn73/omarchy-calendar.git	da63e7c2f274ed7f3bfc349edf759b18ba860e3b
+tmn73.calendar	https://github.com/tmn73/omarchy-calendar.git	318433495c6198ebb5e3d40e78826786a48b60c6
 tmn73.update-explainer	https://github.com/tmn73/omarchy-update-explainer.git	f8136ab2eb8e00872f548b9331da10eb92b8be30
 tornikegomareli.spaces	https://github.com/tornikegomareli/omarchy-spaces.git	a95724534ff5d2369b4c5e19649a6aa8f1216ca1
 tristonarmstrong.dictionary	https://github.com/tristonarmstrong/omarchy-dictionary.git	55701784087e39fca87aa6ba1bc34c5e5065ed9e
