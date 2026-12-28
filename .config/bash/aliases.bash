@@ -5,6 +5,7 @@
 
 # --- META ALIASES ---
 alias gaclp='gaa && pi-commit && gpl && gp' # Git add, commit, pull, and push
+alias pi='pi update --extensions && pi' # Update Pi and its extensions, then restart Pi
 
 # --- DIRECTORY NAVIGATION ---
 alias ..='cd ..'
