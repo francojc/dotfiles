@@ -24,7 +24,14 @@ say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { WARNINGS+=("$*"); printf 'warning: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 run() { if ((DRY)); then printf 'would run: %s\n' "$*"; else "$@"; fi; }
-as_root() { if ((EUID == 0)); then run "$@"; else run sudo "$@"; fi; }
+as_root() {
+  if ((EUID == 0)); then
+    run "$@"
+  else
+    ((DRY)) || command -v sudo >/dev/null || die "packages are missing and sudo is not installed; connect as root once"
+    run sudo "$@"
+  fi
+}
 
 usage() {
   cat <<'EOF'

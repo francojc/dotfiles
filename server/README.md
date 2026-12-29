@@ -4,11 +4,12 @@ A comfortable bash and Neovim environment for Debian 13 servers and LXCs, using 
 
 ## Use
 
-From a workstation, as root or a user with passwordless sudo:
+From a workstation, as root or a user with sudo (passwords are asked for when needed):
 
 ```bash
 lxc-sync -n myhost   # dry run
 lxc-sync myhost      # install or update
+lxc-sync me@myhost   # as a specific user
 lxc-sync             # every host in server/hosts.txt
 ```
 

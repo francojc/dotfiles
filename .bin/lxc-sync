@@ -4,13 +4,15 @@ set -uo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: lxc-sync [options] [host...]
+Usage: lxc-sync [options] [[user@]host...]
 
 Install or update the shell and Neovim setup on Debian servers over SSH.
 With no hosts, updates every host listed in ~/.dotfiles/server/hosts.txt.
 Servers pull from GitHub, so push your changes first.
 
-Connect as root, or as a user with passwordless sudo.
+Hosts can be SSH config names, host or user@host. The setup goes into that
+user's home directory. Connect as root or as a user with sudo; SSH and sudo ask
+for passwords when they need them.
 
 Options:
   -n, --dry-run  Print what would change, without changing anything
@@ -21,7 +23,7 @@ Environment:
 
 Examples:
   lxc-sync -n hermes
-  lxc-sync root@hermes media
+  lxc-sync root@hermes jerid@192.168.1.20
   DOTS_BRANCH=main lxc-sync hermes
 
 On a server, run `dots-sync` to update just that machine.
@@ -48,14 +50,35 @@ fi
 branch=${DOTS_BRANCH:-}
 [[ $branch =~ ^[A-Za-z0-9._/-]*$ ]] || { echo "invalid branch name: $branch" >&2; exit 1; }
 
+# One shared connection per host, so a login password is asked for only once.
+sockets=$(mktemp -d) || exit 1
+ssh_opts=(-o ControlMaster=auto -o ControlPersist=60 -o "ControlPath=$sockets/%C")
+trap 'rm -rf "$sockets"' EXIT
+# A terminal lets sudo ask for its password on the host.
+tty=()
+[[ -t 0 ]] && tty=(-t)
+
+sync_host() {
+  local host=$1 script status
+  # Upload the installer instead of piping it, which leaves stdin for prompts.
+  script=$(ssh "${ssh_opts[@]}" -- "$host" 'f=$(mktemp) && cat >"$f" && echo "$f"' <"$server/install.sh") || return 1
+  [[ $script =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "unexpected reply from $host: $script" >&2; return 1; }
+  # Teach the host about this terminal, so keys and colors work over SSH.
+  if ((${#args[@]} == 0)) && infocmp -x >/dev/null 2>&1; then
+    infocmp -x | ssh "${ssh_opts[@]}" -- "$host" 'command -v tic >/dev/null && tic -x - 2>/dev/null' ||
+      echo "note: could not copy terminfo for $TERM"
+  fi
+  ssh "${ssh_opts[@]}" "${tty[@]}" -- "$host" \
+    "DOTS_BRANCH='$branch' bash '$script' ${args[*]-}; status=\$?; rm -f '$script'; exit \$status"
+  status=$?
+  ssh "${ssh_opts[@]}" -O exit -- "$host" 2>/dev/null
+  return "$status"
+}
+
 failed=()
 for host in "${hosts[@]}"; do
   printf '\n### %s\n' "$host"
-  # Teach the host about this terminal, so keys and colors work over SSH.
-  if ((${#args[@]} == 0)) && infocmp -x >/dev/null 2>&1; then
-    infocmp -x | ssh -- "$host" 'command -v tic >/dev/null && tic -x - 2>/dev/null' || echo "note: could not copy terminfo for $TERM"
-  fi
-  ssh -- "$host" "DOTS_BRANCH='$branch' bash -s -- ${args[*]-}" <"$server/install.sh" || failed+=("$host")
+  sync_host "$host" || failed+=("$host")
 done
 
 if ((${#failed[@]})); then
