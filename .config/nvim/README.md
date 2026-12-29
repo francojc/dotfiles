@@ -2,6 +2,12 @@
 
 Modular Neovim 0.13+ config using native `vim.pack`, native LSP, and small focused plugins. Core bias: built-ins first, plugins when they earn rent.
 
+## Servers
+
+Debian servers use this same config with `vim.g.server = true`, set in the untracked `lua/host.lua`. `lua/core/server.lua` then copies yanks over SSH with OSC 52, and Copilot and llama.vim are not loaded. See `server/README.md` at the repo root.
+
+`nvim-pack-lock.json` is tracked, so servers install the plugin versions committed here. Commit it after updating plugins.
+
 ## Current Feature Set
 
 ### Editing Core

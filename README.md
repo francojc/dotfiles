@@ -2,6 +2,8 @@
 
 This repository contains my personal dotfiles for configuring my development environment on MacOS/ NixOS/ Omarchy Linux (Mac and VM).
 
+For Debian servers and LXCs, see [server/README.md](server/README.md).
+
 > [!NOTE]
 > Before applying the new configurations, it's a good idea to back up your existing dotfiles. You can do this by renaming them or moving them to a backup directory.
 
@@ -389,3 +391,14 @@ Plugins' own code is never committed; `plugins.tsv` pins URL + commit. Plugin ma
 
 > [!NOTE]
 > The NixOS host config does not interact with these packages. If that machine becomes Omarchy, remove its Home Manager hypr/quickshell modules, then bootstrap as above.
+
+# Debian Servers
+
+Servers get the same bash, Neovim, yazi and starship configs through a small installer, without Nix or Stow. On the server, as the user to set up:
+
+```bash
+curl -fsSL -o /tmp/install.sh https://raw.githubusercontent.com/francojc/dotfiles/main/server/install.sh
+bash /tmp/install.sh
+```
+
+To send later config changes, push to `main` and run `dots-sync` on the server. [server/README.md](server/README.md) covers what is shared, where to make each change, and updating several servers at once.
