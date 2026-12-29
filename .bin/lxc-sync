@@ -1,18 +1,45 @@
 #!/usr/bin/env bash
 # Install or update the server environment on one or more SSH hosts.
-# Usage: lxc-sync [-n] [host...]     (no hosts: every host in server/hosts.txt)
-#   -n   dry run
-# DOTS_BRANCH=name uses that branch instead of the host's current one.
-# Connect as root, or as a user with passwordless sudo.
 set -uo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: lxc-sync [options] [host...]
+
+Install or update the shell and Neovim setup on Debian servers over SSH.
+With no hosts, updates every host listed in ~/.dotfiles/server/hosts.txt.
+Servers pull from GitHub, so push your changes first.
+
+Connect as root, or as a user with passwordless sudo.
+
+Options:
+  -n, --dry-run  Print what would change, without changing anything
+  -h, --help     Show this help
+
+Environment:
+  DOTS_BRANCH    Switch the hosts to this branch (default: stay on the current one)
+
+Examples:
+  lxc-sync -n hermes
+  lxc-sync root@hermes media
+  DOTS_BRANCH=main lxc-sync hermes
+
+On a server, run `dots-sync` to update just that machine.
+EOF
+}
 
 server=$(cd "$(dirname "$(readlink -f "$0")")/../server" && pwd) || exit 1
 args=()
-if [[ ${1-} == -n ]]; then
-  args=(-n)
+hosts=()
+while (($#)); do
+  case $1 in
+    -h | --help) usage; exit 0 ;;
+    -n | --dry-run) args=(-n) ;;
+    -*) echo "unknown option: $1 (try --help)" >&2; exit 1 ;;
+    *) hosts+=("$1") ;;
+  esac
   shift
-fi
-hosts=("$@")
+done
 if ((${#hosts[@]} == 0)); then
   mapfile -t hosts < <(grep -vE '^[[:space:]]*(#|$)' "$server/hosts.txt")
 fi

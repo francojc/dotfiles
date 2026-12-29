@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 # Set up or update the shell and Neovim environment on a Debian server.
 # Safe to rerun; linked as `dots-sync` on each server. See server/README.md.
-#
-# Usage: install.sh [-n] [--no-pull]
-#   -n         dry run: print what would change
-#   --no-pull  use the checkout as it is
 set -euo pipefail
 
 DOT=$HOME/.dotfiles
@@ -29,6 +25,32 @@ warn() { WARNINGS+=("$*"); printf 'warning: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 run() { if ((DRY)); then printf 'would run: %s\n' "$*"; else "$@"; fi; }
 as_root() { if ((EUID == 0)); then run "$@"; else run sudo "$@"; fi; }
+
+usage() {
+  cat <<'EOF'
+Usage: dots-sync [options]
+
+Update this server's shell and Neovim setup: pull the dotfiles from GitHub,
+then apply packages, config links, pinned tools, Neovim and its plugins.
+Safe to rerun. Files it replaces are backed up first.
+
+Options:
+  -n, --dry-run  Print what would change, without changing anything
+      --no-pull  Apply the current checkout without pulling
+  -h, --help     Show this help
+
+Environment:
+  DOTS_BRANCH    Switch to this branch (default: stay on the current one)
+  DOTS_REPO      Repository to clone on first install
+
+Per-host files (never synced):
+  ~/.bashrc.local                            Extra bash settings
+  ~/.config/nvim/lua/host.lua                Neovim settings
+  ~/.local/state/dots-server/nvim-channel    Neovim version (default: nightly)
+
+Backups and logs: ~/.local/state/dots-server/
+EOF
+}
 
 install_packages() {
   local missing=() p
@@ -174,9 +196,10 @@ install_neovim() {
 main() {
   while (($#)); do
     case $1 in
-      -n) DRY=1 ;;
+      -h | --help) usage; return 0 ;;
+      -n | --dry-run) DRY=1 ;;
       --no-pull) PULL=0 ;;
-      *) die "unknown option: $1 (usage: install.sh [-n] [--no-pull])" ;;
+      *) die "unknown option: $1 (try --help)" ;;
     esac
     shift
   done
