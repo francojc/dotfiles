@@ -29,7 +29,8 @@
     "npm:pi-vim",
     "npm:pi-web-access",
     "https://github.com/earendil-works/pi-claude-code",
-    "npm:pi-mcp-adapter"
+    "npm:pi-mcp-adapter",
+    "git:github.com/francojc/pi-proofmark@v0.1.0"
   ],
   "extensions": [
     "-extensions/omarchy/extensions/web-search.ts",
@@ -56,3 +57,4 @@
     "reasoningDrops": true
   }
 }
+
