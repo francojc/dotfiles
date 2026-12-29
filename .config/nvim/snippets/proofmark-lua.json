@@ -1,0 +1,30 @@
+{
+  "Proofmark PMEDIT": {
+    "prefix": "pmedit",
+    "body": [
+      "-- PMEDIT: $1$0"
+    ],
+    "description": "Proofmark: request an edit below this comment"
+  },
+  "Proofmark PMASK": {
+    "prefix": "pmask",
+    "body": [
+      "-- PMASK: $1$0"
+    ],
+    "description": "Proofmark: ask a read-only question"
+  },
+  "Proofmark PMNOTE": {
+    "prefix": "pmnote",
+    "body": [
+      "-- PMNOTE: $1$0"
+    ],
+    "description": "Proofmark: add context for the next request"
+  },
+  "Proofmark PMIGNORE": {
+    "prefix": "pmignore",
+    "body": [
+      "-- PMIGNORE: $1$0"
+    ],
+    "description": "Proofmark: keep requests below this line as drafts"
+  }
+}

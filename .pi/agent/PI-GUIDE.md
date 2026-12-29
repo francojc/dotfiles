@@ -44,6 +44,7 @@ Package inventory and resolved versions are machine-local. See `~/.pi/agent/PI-I
 | --- | --- |
 | `pi-caveman` | Terse output modes and status indicator. |
 | `pi-btw` | Parallel side conversations in overlay, with handoff back to main session. |
+| `pi-proofmark` | Opt-in save-to-ask and save-to-edit from comments in the current project. |
 | `pi-vim` | Vim modal prompt editing (INSERT/NORMAL/VISUAL/V-LINE, text objects, `.` repeat) plus an ex line (`:tree`, `:model`, `:!cmd`). Omarchy `footer.ts` is disabled in `settings.json` so it does not replace the editor. |
 | `@plannotator/pi-extension` | Plan mode, browser-based plan review/annotation, restricted planning phase. |
 | `pi-typesafe` | Jev `typesafe_evaluate` tool, `/typesafe` playground/auth/status commands, and typed API for other extensions. |
@@ -93,6 +94,13 @@ Terminal notes:
 - Current `/btw` scroll works with `↑` and `↓`, plus mouse/trackpad wheel.
 
 ## Extension notes
+
+### Proofmark
+
+- Watching is off by default. Run `/proof` or start Pi with `--proof` in a trusted project. `/proof status` shows the queue; `/proof inspect path/to/file` previews marks; `/proof clear` drops pending work; `/proof stop` stops watching.
+- In Neovim, use `pmedit`, `pmask`, `pmnote`, or `pmignore` in a supported filetype. Quarto and R Markdown use HTML comments in prose, not cues inside fenced code chunks. Keep `PMIGNORE:` on its own line.
+- Put `PMEDIT:` just above the target. Avoid editing the same buffer while Pi works, and use `:checktime` to check for Pi’s write before resuming. The first observed save can dispatch old marks, so inspect the file first if unsure.
+- Sources: [Proofmark README](https://github.com/francojc/pi-proofmark), `.config/nvim/snippets/package.json`.
 
 ### SSH alias management
 

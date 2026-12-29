@@ -28,6 +28,38 @@
         "path": "./r.json"
       },
       {
+        "language": [
+          "markdown",
+          "quarto",
+          "rmd",
+          "html"
+        ],
+        "path": "./proofmark-html.json"
+      },
+      {
+        "language": [
+          "sh",
+          "bats",
+          "r",
+          "python"
+        ],
+        "path": "./proofmark-hash.json"
+      },
+      {
+        "language": [
+          "lua"
+        ],
+        "path": "./proofmark-lua.json"
+      },
+      {
+        "language": [
+          "typst",
+          "typescript",
+          "typescriptreact"
+        ],
+        "path": "./proofmark-slash.json"
+      },
+      {
         "language": "all",
         "path": "./all.json"
       }
