@@ -1,0 +1,1 @@
+# SSH hosts updated by `lxc-sync` with no arguments, one per line.

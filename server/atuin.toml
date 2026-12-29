@@ -1,0 +1,10 @@
+# Atuin on servers: local history only. Never log in or sync from these hosts.
+auto_sync = false
+update_check = false
+search_mode = "fuzzy"
+style = "compact"
+inline_height = 10
+invert = true
+enter_accept = true
+keymap_mode = "vim-normal"
+secrets_filter = true

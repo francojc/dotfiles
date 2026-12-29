@@ -1,0 +1,2 @@
+# env.bash already puts bob's Neovim on PATH; keep bob from editing shell files.
+add_neovim_binary_to_path = false
