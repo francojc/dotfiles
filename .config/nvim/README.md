@@ -1,7 +1,5 @@
 # Neovim Configuration
 
-<!-- PMEDIT: Update this document to reflect the current state of the Neovim config. Use the git log to identify changes. -->
-
 Modular Neovim 0.13+ config using native `vim.pack`, native LSP, and small focused plugins. Core bias: built-ins first, plugins when they earn rent.
 
 ## Servers
