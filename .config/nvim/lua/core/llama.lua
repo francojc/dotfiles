@@ -3,6 +3,8 @@
 -- using local llama.cpp server
 
 ---| pass-backed Llama API key -------------------------------------
+-- Fetched on first use (:LlamaEnable, :LlamaToggle, :LlamaStatus), not at
+-- startup, so a disabled llama.vim never triggers a GPG prompt.
 -- Source the FIM api key from the `pass` store at API/LLAMA_API_KEY instead
 -- of relying on $LLAMA_API_KEY. gpg-agent caches the key, so the common case
 -- is a silent, no-prompt decrypt. On a cold cache we force loopback pinentry
@@ -68,13 +70,34 @@ local function pass_secret(name)
 	return nil
 end
 
-local llama_api_key = pass_secret("API/LLAMA_API_KEY") or vim.env.LLAMA_API_KEY
-if not llama_api_key or llama_api_key == "" then
-	vim.notify(
-		"llama.vim: LLAMA_API_KEY unavailable from pass/$env; FIM requests will be rejected",
-		vim.log.levels.WARN
-	)
-	llama_api_key = ""
+-- llama.vim reads g:llama_config.api_key per request, so it can be set late.
+local function set_api_key(key)
+	local cfg = vim.g.llama_config
+	cfg.api_key = key
+	vim.g.llama_config = cfg
+end
+
+-- Fetch the key unless one is already set.
+local function ensure_api_key()
+	if vim.g.llama_config.api_key ~= "" then
+		return
+	end
+	local key = pass_secret("API/LLAMA_API_KEY") or vim.env.LLAMA_API_KEY
+	if not key or key == "" then
+		vim.notify(
+			"llama.vim: LLAMA_API_KEY unavailable from pass/$env; FIM requests will be rejected",
+			vim.log.levels.WARN
+		)
+		return
+	end
+	set_api_key(key)
+end
+
+-- llama.vim keeps its enabled flag script-local; its autocmds exist only while
+-- enabled. pcall: the augroup does not exist before the first enable.
+local function llama_enabled()
+	local ok, autocmds = pcall(vim.api.nvim_get_autocmds, { group = "llama" })
+	return ok and #autocmds > 0
 end
 
 -- FIM configuration:
@@ -88,7 +111,7 @@ vim.g.llama_config = {
 	max_line_suffix = 8,
 	-- Server connection
 	endpoint_fim = "http://100.101.38.4:8080/infill",
-	api_key = llama_api_key,
+	api_key = "", -- filled in by ensure_api_key()
 	model_fim = "qwen2.5-coder-fim-0.5b",
 	-- Disable llama.vim instruction-editing mappings (FIM-only settings)
 	keymap_inst_trigger = "",
@@ -128,10 +151,23 @@ vim.g.llama_config = {
 -- exactly one model is served, treat it as ready (the --alias differs from
 -- model_fim, so an exact-equality-only check false-warns). A 401/unauthorized
 -- is reported as a key problem, not "model not loaded".
--- vim.schedule: llama.vim's setup() re-registers :LlamaStatus; defer ours so it
--- wins the override race.
-vim.schedule(function()
+-- VimEnter: llama.vim registers its own commands when its plugin file loads
+-- during startup; define ours after that so they win.
+local function define_commands()
+	vim.api.nvim_create_user_command("LlamaEnable", function()
+		ensure_api_key()
+		vim.fn["llama#enable"]()
+	end, { desc = "Enable llama.vim (fetches the API key if needed)" })
+
+	vim.api.nvim_create_user_command("LlamaToggle", function()
+		if not llama_enabled() then
+			ensure_api_key()
+		end
+		vim.fn["llama#toggle"]()
+	end, { desc = "Toggle llama.vim (fetches the API key if needed)" })
+
 	vim.api.nvim_create_user_command("LlamaStatus", function()
+		ensure_api_key()
 		local config = vim.g.llama_config
 		local base = config.endpoint_fim:gsub("/infill$", "")
 		local models_url = base .. "/v1/models"
@@ -231,17 +267,20 @@ vim.schedule(function()
 	end, { desc = "Check authenticated FIM endpoint" })
 
 	-- Re-pull the API key from `pass` without restarting Neovim. Updates
-	-- g:llama_config.api_key in place; llama.vim reads that field per request,
-	-- so new completions use the fresh key immediately.
+	-- g:llama_config.api_key in place, so new completions use it immediately.
 	vim.api.nvim_create_user_command("LlamaPassReload", function()
 		local key = pass_secret("API/LLAMA_API_KEY")
 		if key and key ~= "" then
-			local cfg = vim.g.llama_config
-			cfg.api_key = key
-			vim.g.llama_config = cfg
+			set_api_key(key)
 			vim.notify("llama.vim: API key reloaded from pass (" .. #key .. " chars)", vim.log.levels.INFO)
 		else
 			vim.notify("llama.vim: could not reload key from pass", vim.log.levels.ERROR)
 		end
 	end, { desc = "Re-read the Llama API key from pass" })
-end)
+end
+
+vim.api.nvim_create_autocmd("VimEnter", {
+	group = vim.api.nvim_create_augroup("llama-commands", { clear = true }),
+	once = true,
+	callback = define_commands,
+})

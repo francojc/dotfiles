@@ -110,7 +110,8 @@ local function get_project_root()
 			break
 		end
 		prev = path
-		if vim.fn.isdirectory(path .. "/.git") == 1 or vim.fn.isdirectory(path .. "/.nvim_spell_lang") == 1 then
+		-- .git is a file in worktrees and submodules, so accept any type
+		if vim.uv.fs_stat(path .. "/.git") or vim.uv.fs_stat(path .. "/.nvim_spell_lang") then
 			return path
 		end
 		path = vim.fn.fnamemodify(path, ":h")

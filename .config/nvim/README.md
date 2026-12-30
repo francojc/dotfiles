@@ -1,5 +1,7 @@
 # Neovim Configuration
 
+<!-- PMEDIT: Update this document to reflect the current state of the Neovim config. Use the git log to identify changes. -->
+
 Modular Neovim 0.13+ config using native `vim.pack`, native LSP, and small focused plugins. Core bias: built-ins first, plugins when they earn rent.
 
 ## Servers
@@ -17,6 +19,9 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
 - `jj` exits insert mode, `<Esc><Esc>` exits terminal mode.
 - Relative numbers, rounded borders, smartcase search, persistent undo, system clipboard, wrapped prose by default.
 - Auto-trim trailing whitespace on save and highlight yanks.
+- `mini.surround` with custom Pandoc highlight (`h`) and CriticMarkup (`i`, `d`, `c`, `x`) surroundings.
+- `vim-tmux-navigator` moves between Neovim splits and tmux panes.
+- LSP progress is reported to the terminal through OSC 9;4, including inside tmux.
 - Per-window Lualine statuslines with Powerline section separators, branch, diff, diagnostics, search count, progress, location, filetype, and llama.vim status (when enabled). Inactive split statuslines use an accent from current theme; Lualine regenerates palette after every colorscheme switch.
 - Treesitter starts automatically per filetype, with regex syntax fallback.
 - Which-key uses Helix preset with leader-group labels.
@@ -25,6 +30,7 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
 
 - `blink.cmp` provides LSP, path, buffer, and snippet completion.
 - Friendly snippets plus local snippets from `snippets/`.
+- Proofmark snippets `pmedit`, `pmask`, `pmnote`, and `pmignore` insert markers in the right comment syntax for Markdown, Quarto, Rmd, HTML, sh, Bats, R, Python, Lua, Typst, and TypeScript/TSX.
 - Emoji completion for Markdown and Quarto.
 - Command-line completion for `:` commands.
 - `copilot.vim` provides default inline completion (GitHub Copilot, cloud). Run `:Copilot setup` once to authenticate.
@@ -36,12 +42,15 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
   - Status / toggle: `:Copilot status`, `:Copilot enable`, `:Copilot disable`; panel: `:Copilot panel`
   - Language server pinned to the plugin's bundled build (`vim.g.copilot_npx = false` in `lua/core/copilot.lua`). The npx-fetched 1.577.0 server caused sign-in on one machine to revoke another's (`401` on next Neovim start). After a `copilot.vim` update, remove the pin and retest across two machines.
 - `llama.vim` (local llama.cpp FIM) is installed but disabled by default. Opt in with `:LlamaEnable`; `:LlamaToggle`, `:LlamaStatus`.
-  - Accept full: `<C-g>` (same key as Copilot). Only one of Copilot or llama is enabled at a time.
+  - Model `qwen2.5-coder-fim-0.5b`, served from the endpoint set in `lua/core/llama.lua`.
+  - API key comes from `pass` (`API/LLAMA_API_KEY`), falling back to `$LLAMA_API_KEY`. The lookup runs on first `:LlamaEnable`, `:LlamaToggle`, or `:LlamaStatus`, not at startup; set `vim.g.llama_skip_pass = true` to use only `$LLAMA_API_KEY`. `:LlamaPassReload` re-reads the key without a restart.
+  - Trigger: `<M-l>`. Accept full: `<C-g>` (same key as Copilot). Only one of Copilot or llama is enabled at a time.
 
 ### Documents and Prose
 
 - Quarto files (`*.qmd`) use `filetype=quarto`.
-- Markdown and Quarto support heading navigation with `]]` and `[[`.
+- Markdown and Quarto support heading navigation with `]]` and `[[`, plus Treesitter folds that start open.
+- `mail` buffers (aerc compose) are treated as Markdown.
 - Quarto code execution uses `quarto-nvim` + `vim-slime` with tmux target.
 - Otter provides embedded-code LSP support for Quarto chunks.
 - Markdown and Quarto lazy-load:
@@ -51,6 +60,7 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
   - `snacks-bibtex.nvim`
 - Markdown lazy-loads `obsidian.nvim`.
 - Neovim started inside an Obsidian vault also lazy-loads Obsidian support.
+- Obsidian's own UI rendering is disabled and `conceallevel` is 0, because concealment truncated note text. `render-markdown.nvim` handles rendering.
 - `vim-titlecase` provides global English-style title casing. It preserves all-caps acronyms and supports motions, text objects, visual selections, and whole lines.
 - CriticMarkup support in Markdown/Quarto:
   - Visual wrappers for insert/delete/highlight/comment/substitution.
@@ -63,21 +73,23 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
 - Native `vim.lsp` configs with `blink.cmp` capabilities.
 - Conform formatting, with format-on-save enabled except Markdown and Quarto.
 - Gitsigns for hunks, blame, and word diff.
-- Diffview lazy-loads on command.
+- Diffview lazy-loads on `:DiffviewOpen` or `:DiffviewFileHistory`.
 - Snacks picker powers file, grep, LSP, help, search, GitHub, and UI-select workflows.
 - Yazi handles directory/file exploration. Netrw plugin disabled.
 - CSV/TSV viewing lazy-loads `csvview.nvim`.
-- Aerial outline lazy-loads on `:AerialToggle`.
-- Todo comments plugin declared and lazy command configured, with Snacks todo picker keymap.
+- Aerial outline lazy-loads on `:AerialToggle` or `:AerialNavToggle`.
+- Quicker (quickfix editing) lazy-loads on `:Quicker`.
+- Todo comments load eagerly for highlighting, with jump keymaps and a Snacks todo picker.
 
 ### Language Support
 
 | Language/type | LSP | Formatting |
 | --- | --- | --- |
-| Bash/sh | `bashls` | `shfmt` |
+| Bash/sh | `bashls` | `shfmt` for `bash` filetype; `sh` trims whitespace only |
 | Go | `gopls`, `golangci_lint_ls` | trim whitespace only |
 | JSON | `jsonls` | `jq` |
 | JSONC | `jsonls` | trim whitespace only |
+| JSONL | none | `jq` |
 | Lua | `lua_ls` | `stylua` |
 | Markdown | `marksman` | `mdformat` manually, no format-on-save |
 | Nix | `nixd` | `alejandra` |
@@ -90,18 +102,29 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
 Notes:
 
 - Quarto YAML schema is detected from `quarto --paths` when available.
-- Nix LSP points at local dotfiles flake for NixOS, nix-darwin, and Home Manager options.
+- Nix LSP points at local dotfiles flake for NixOS and nix-darwin options.
 - Language servers and external formatters are expected to be installed outside this config, likely through Nix.
 
 ### Themes
 
-Themes are declared in `lua/plugins-pack.lua`. `lua/theme-config.lua` selects active theme. Only active theme loads eagerly; other theme plugins are installed as opt packages.
+`lua/omarchy-theme.lua` picks the colorscheme at startup, using the first source that applies:
 
-Available colorscheme names:
+1. **Omarchy host, rendered spec:** `~/.local/state/omarchy/current/theme/neovim.lua`, including its plugin, branch, and setup options. Plugins not declared in this config are installed through `vim.pack`.
+2. **Omarchy host, no rendered spec:** the `M.themes` map in `lua/omarchy-theme.lua`.
+3. **Any other host:** the colorscheme in `lua/theme-config.lua`, which Nix generates from `.config/nix/home/themes/themes.nix` in the dotfiles repo. Falls back to `gruvbox` when that file is missing.
+
+On Omarchy hosts, running Neovim sessions switch when the Omarchy theme changes. If the requested colorscheme is unmapped or cannot load, Neovim sends a notification and uses the Nix default.
+
+To change theme, switch it in Omarchy or in Nix. Do not edit `lua/theme-config.lua`; it is generated and not tracked in Git.
+
+Theme plugins are declared in `lua/plugins-pack.lua` and the `M.themes` map. Only the active theme loads eagerly; the others are installed as opt packages.
+
+Colorschemes registered in `lua/plugins-pack.lua`:
 
 - `arthur`
 - `autumn`
 - `black-metal`
+- `marduk`
 - `catppuccin`
 - `gruvbox`
 - `iceberg`
@@ -116,8 +139,22 @@ Available colorscheme names:
 - `vague`
 - `vscode`
 - `ayu`
+- `tender`
 
-Current default in this directory: `gruvbox`.
+Added by the Omarchy map:
+
+- `ashen`
+- `catppuccin-mocha`
+- `catppuccin-latte`
+- `everforest`
+- `flexoki-light`
+- `hackerman`
+- `kanagawa`
+- `lumon`
+- `matteblack`
+- `nordfox`
+- `retro-82`
+- `rose-pine-dawn`
 
 ## Installation
 
@@ -129,6 +166,7 @@ Current default in this directory: `gruvbox`.
   - LSPs: `bash-language-server`, `gopls`, `golangci-lint-langserver`, `lua-language-server`, `nixd`, `pyright`, `R` + `languageserver`, `tinymist`, `vscode-json-language-server`, `yaml-language-server`, `marksman`
   - Formatters: `shfmt`, `jq`, `stylua`, `mdformat`, `alejandra`, `ruff`, `air`
   - Document tools: `quarto`, `pandoc`, ImageMagick CLI, `yazi`, `gh`
+  - Optional: `tmux` for Slime and pane navigation; `pass`, `gpg`, and `curl` for llama.vim
 
 ### Setup
 
@@ -169,8 +207,8 @@ Startup checks for plugin updates weekly.
 
 Current plugin shape:
 
-- 44 unique plugin directories declared.
-- Active colorscheme, completion, copilot, core UI, LSP helpers, treesitter, git signs, conform, yazi, and title casing load eagerly. llama is installed and loaded but disabled at startup.
+- 55 unique plugins declared, 23 of them theme repos. An Omarchy theme can add one more at runtime.
+- Active colorscheme, completion, copilot, core UI, treesitter, git signs, conform, todo comments, tmux navigation, yazi, and title casing load eagerly. llama is installed and loaded but disabled at startup.
 - Document/data/UI extras lazy-load by filetype or command.
 
 ## Key Bindings
@@ -200,6 +238,8 @@ Current plugin shape:
 - `<leader>bf` - Find buffer
 - `<leader>wk` / `<leader>wj` - Resize up/down
 - `<leader>wh` / `<leader>wl` - Resize left/right
+- `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` - Move to split or tmux pane left/down/up/right
+- `<C-\>` - Previous split or tmux pane
 
 ### Files and Search
 
@@ -218,6 +258,8 @@ Current plugin shape:
 - `<leader>sr` - Registers
 - `<leader>ss` - Spelling suggestions
 - `<leader>st` - Todo comments
+- `<leader>sT` - TODO/FIX/FIXME comments only
+- `]t` / `[t` - Next/previous todo comment
 
 ### Explorer
 
@@ -230,10 +272,11 @@ Current plugin shape:
 - `<leader>cf` - Format buffer/range through Conform
 - `<leader>cn` - Collapse repeated spaces
 - `<leader>dd` - Diagnostic float
-- `gf` - Go to related diagnostic location
+- `gf` in the diagnostic float - Go to related location (Neovim built-in)
 - `K` - Hover
 - `gD` - Declaration
 - `grt` - Type definition
+- `gt` - Document symbols (replaces built-in next-tab)
 - `vn` / `vs` - Expand/shrink syntax-aware Tree-sitter selection; fall back to LSP selection ranges without a parser
 - `<leader>lD` - Definitions
 - `<leader>lt` - Type definitions
@@ -265,7 +308,7 @@ General Markdown mappings:
 - `<leader>m1` ... `<leader>m4` - Insert heading 1 to 4
 - `<leader>mu` - Unordered list item
 - `<leader>mo` - Ordered list item
-- `<leader>mt` - Task list item
+- `<leader>mt` - Task list item for the current line or selection; converts existing bullets and skips existing tasks
 - Visual `<leader>mb` - Bold
 - Visual `<leader>mi` - Italic
 - Visual `<leader>ms` - Strikethrough
@@ -351,7 +394,7 @@ Default loaded citation commands are Pandoc-oriented, for example `[@key]`, `@ke
 
 ## Spell Language Management
 
-Project spell language is stored in `.nvim_spell_lang` at project root. Project root is detected by walking upward to `.git` or `.nvim_spell_lang`.
+Project spell language is stored in `.nvim_spell_lang` at project root. Project root is detected by walking upward to the nearest `.git` (directory or worktree file) or `.nvim_spell_lang`.
 
 - `<leader>tl` / `:SpellLang` writes `en_us` or `es` to `.nvim_spell_lang`.
 - Buffers default to `en_us` when no project file exists.
@@ -363,7 +406,8 @@ Project spell language is stored in `.nvim_spell_lang` at project root. Project 
 .
 ├── init.lua                      # Main loader
 ├── lua/
-│   ├── theme-config.lua          # Active theme and color values
+│   ├── omarchy-theme.lua         # Theme selection, Omarchy bridge, hot reload
+│   ├── theme-config.lua          # Nix-generated default theme (untracked)
 │   ├── plugins-pack.lua          # vim.pack declarations, eager/opt split
 │   ├── plugins-config.lua        # Active plugin, LSP, lazy-load, and theme config
 │   ├── core/
@@ -379,18 +423,18 @@ Project spell language is stored in `.nvim_spell_lang` at project root. Project 
 │   └── ftplugin/
 │       ├── markdown.lua          # Markdown options, CriticMarkup maps, Critic commands
 │       └── quarto.lua            # Quarto options, sources Markdown ftplugin
-├── snippets/                     # Local snippets for blink.cmp/vim.snippet
-├── nvim-pack-lock.json           # vim.pack lockfile
+├── snippets/                     # Local and Proofmark snippets, registered in package.json
+├── nvim-pack-lock.json           # vim.pack lockfile (untracked)
 └── README.md
 ```
 
 Load order:
 
 1. Providers disabled, copilot pre-load vars and llama config set.
-2. `theme-config.lua` read to determine active colorscheme.
+2. `omarchy-theme.lua` resolves the active colorscheme from Omarchy or `theme-config.lua`.
 3. `plugins-pack.lua` declares/installs eager and opt plugins.
 4. Core options, functions, autocommands, and keymaps load.
-5. `plugins-config.lua` configures plugins, LSP, and lazy-load hooks.
+5. `plugins-config.lua` configures plugins, activates the theme, starts the Omarchy theme watcher, and sets up LSP and lazy-load hooks.
 6. Copilot keymaps bind last, after blink.cmp.
 
 ## Adding Plugins
@@ -426,6 +470,11 @@ cmd_lazy.PluginCommand = {
 - `:PackCheck` - check update availability.
 - `:PackDiagnose` - test remotes after fetch failures.
 - `:PackClean` then `:PackSync` - refresh declared plugin set.
+
+### Themes
+
+- `:lua vim.print(require("omarchy-theme").current)` - show the resolved colorscheme and its source (`omarchy`, `map`, or `nix`).
+- Set `OMARCHY_THEME_STATE=/some/dir` when starting Neovim to test against a different Omarchy state directory.
 
 ### LSP
 

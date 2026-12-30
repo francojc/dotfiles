@@ -1222,6 +1222,10 @@ local cmd_lazy = {
 	},
 }
 
+-- Sibling commands from the same plugins; load() runs each setup only once
+cmd_lazy.DiffviewFileHistory = cmd_lazy.DiffviewOpen
+cmd_lazy.AerialNavToggle = cmd_lazy.AerialToggle
+
 vim.api.nvim_create_autocmd("CmdUndefined", {
 	group = vim.api.nvim_create_augroup("LazyCmd", { clear = true }),
 	pattern = vim.fn.keys(cmd_lazy),
