@@ -14,36 +14,39 @@
           "id": "omarchy.menu"
         },
         {
-          "id": "tornikegomareli.spaces",
           "activeStyle": "solid",
           "animations": false,
           "boldActive": true,
+          "chromiumFavicons": false,
+          "density": "compact",
           "dimUnfocused": false,
           "hideEmpty": false,
           "holdSuperNumbers": false,
           "iconHighlight": "dot",
+          "id": "tornikegomareli.spaces",
           "labelStyle": "number",
           "maxIcons": 3,
+          "movePointer": false,
           "perMonitor": true,
+          "pillBorder": false,
+          "pillColors": "theme",
           "pillHeight": 25,
           "pillPadding": 10,
           "pillShape": "auto",
           "previewActive": true,
           "previewLive": false,
           "previewStyle": "workspace",
-          "showApps": "all",
-          "chromiumFavicons": false,
-          "pillColors": "theme",
-          "pillBorder": false,
-          "density": "compact",
           "previews": false,
-          "movePointer": false
+          "showApps": "all"
         },
         {
           "id": "omarchy.system-update"
         },
         {
           "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
         }
       ],
       "right": [
@@ -58,6 +61,7 @@
           "id": "tmn73.calendar",
           "agendaPlacement": "beside",
           "announceTitleLimit": 12,
+          "calendarView": "week",
           "customFormat": "ddd MMM d HH:mm",
           "duringEvent": "firstMinutes",
           "format": "ddd MMM d HH:mm",
@@ -73,12 +77,11 @@
           "reminderDetails": true,
           "rightClick": "join",
           "verticalFormat": "HH\n—\nmm",
-          "calendarView": "month",
           "weekStartDay": "monday"
         },
         {
-          "id": "jeridf.caldav-tasks",
-          "calinatorMirror": false
+          "calinatorMirror": false,
+          "id": "jeridf.caldav-tasks"
         },
         {
           "id": "io.github.yassinesawahi.phone"
@@ -117,6 +120,9 @@
         {
           "id": "tmn73.update-explainer",
           "reportInTerminal": true
+        },
+        {
+          "id": "omarchy.people"
         }
       ],
       "tray": [
@@ -146,9 +152,6 @@
         {
           "id": "vispobish.snitch",
           "liveWatch": false
-        },
-        {
-          "id": "io.github.hominluo.launcher"
         }
       ]
     },
@@ -180,7 +183,6 @@
       "id": "jeffrey.glyphs"
     },
     {
-      "id": "io.github.sirjul1337.lock-explorer",
       "blankMs": 300000,
       "boot": "follow",
       "design": "wordclock",
@@ -189,6 +191,7 @@
         "weather"
       ],
       "followTheme": true,
+      "id": "io.github.sirjul1337.lock-explorer",
       "openAs": "panel",
       "powerActions": true,
       "tourSeen": true,
