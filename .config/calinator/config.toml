@@ -63,7 +63,7 @@ clock_24h = true
 day_first = true
 rows_per_hour = 2
 day_start_hour = 8
-timezone = ""
+timezone = "America/New_York"
 second_timezone = ""
 default_duration = 45
 default_reminder = 10
@@ -76,7 +76,7 @@ show_in_bar = false
 next_skip_calendars = []
 confirm_quit = false
 update_check = false
-update_asked = true
+update_asked = false
 
 [hide_repeating]
 
