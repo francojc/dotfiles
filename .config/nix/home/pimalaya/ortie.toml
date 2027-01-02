@@ -25,6 +25,9 @@ client-secret.command = ["pass", "show", "GOOGLE/GOOGLE_CALENDAR_SECRET"]
 # (which calendula invokes) refresh an expired one by itself.
 auto-refresh = true
 
-# Required: read/write the persisted token through pass.
-storage.read.command = ["pass", "show", "ortie/google"]
-storage.write.command = "pass insert -m -f ortie/google"
+# Required: read/write the persisted token through pass. This is a per-machine,
+# non-git store: every refresh rewrites the token, and in the synced store that
+# meant a commit per refresh and merge conflicts between machines.
+# @ortieStore@ is filled in (and the store seeded) by default.nix.
+storage.read.command = ["env", "PASSWORD_STORE_DIR=@ortieStore@", "pass", "show", "ortie/google"]
+storage.write.command = ["env", "PASSWORD_STORE_DIR=@ortieStore@", "pass", "insert", "-m", "-f", "ortie/google"]

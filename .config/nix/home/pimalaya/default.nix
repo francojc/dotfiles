@@ -9,6 +9,8 @@
 #   copies its zsh completion into `share/zsh/site-functions/`. Home Manager's
 #   `programs.zsh.enable = true` automatically picks them up via fpath.
 {
+  config,
+  lib,
   pkgs,
   pimalaya,
   ...
@@ -29,6 +31,9 @@
   calendula = pkgsWithCompletion pimalaya.calendula "calendula";
   himalaya-tui = pkgsWithCompletion pimalaya.himalaya-tui "himalaya-tui";
   ortie = pkgsWithCompletion pimalaya.ortie "ortie";
+
+  # Per-machine pass store for ortie's self-refreshing token; not in git.
+  ortieStore = "${config.xdg.dataHome}/ortie-store";
 in {
   home.packages = [
     calendula
@@ -41,5 +46,19 @@ in {
   xdg.configFile."himalaya/config.toml".source = ./himalaya.toml;
   xdg.configFile."cardamum/config.toml".source = ./cardamum.toml;
   xdg.configFile."calendula/config.toml".source = ./calendula.toml;
-  xdg.configFile."ortie/config.toml".source = ./ortie.toml;
+  xdg.configFile."ortie/config.toml".text =
+    builtins.replaceStrings ["@ortieStore@"] [ortieStore] (builtins.readFile ./ortie.toml);
+
+  # Seed the store once from the main one: same GPG recipient, plus the current
+  # (still encrypted) token if there is one. Otherwise run `ortie auth get`.
+  home.activation.seedOrtieStore = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    mainStore="${config.home.homeDirectory}/.password-store"
+    if [ ! -e "${ortieStore}/.gpg-id" ] && [ -e "$mainStore/.gpg-id" ]; then
+      run mkdir -p -m 700 "${ortieStore}" "${ortieStore}/ortie"
+      if [ -e "$mainStore/ortie/google.gpg" ]; then
+        run install -m 600 "$mainStore/ortie/google.gpg" "${ortieStore}/ortie/google.gpg"
+      fi
+      run install -m 600 "$mainStore/.gpg-id" "${ortieStore}/.gpg-id"
+    fi
+  '';
 }

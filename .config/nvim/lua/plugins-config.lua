@@ -1167,6 +1167,16 @@ local ft_lazy = {
 	},
 }
 
+-- Shared plugins: quarto entries reuse the setup declared under markdown, so
+-- they are configured even when no markdown buffer has been opened first.
+local shared_setup = {}
+for _, spec in ipairs(ft_lazy.markdown) do
+	shared_setup[spec[1]] = spec[2]
+end
+for _, spec in ipairs(ft_lazy.quarto) do
+	spec[2] = spec[2] or shared_setup[spec[1]]
+end
+
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("LazyFT", { clear = true }),
 	pattern = vim.fn.keys(ft_lazy),
