@@ -46,8 +46,6 @@ hl.config({
 -- Full opacity: Omarchy tags every window and fades it to 0.985, which
 -- multiplies with the opacity settings, so 100% renders at 98.5%.
 o.window(".*", { opacity = "1.0 1.0" })
-
--- Workspaces set up from the Workspaces page.
 hl.monitor({
   output = "desc:Apple Computer Inc Apple Panel 2753de58",
   mode = "2560x1664@60.00",
@@ -55,4 +53,3 @@ hl.monitor({
   transform = 0,
   vrr = 1,
 })
-
