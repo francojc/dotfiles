@@ -3,15 +3,14 @@
     "background": "none",
     "layout": {
       "center": [],
-      "centerBegin": [
-        {
-          "id": "omarchy.indicators"
-        }
-      ],
+      "centerBegin": [],
       "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.indicators"
         },
         {
           "activeStyle": "solid",
@@ -44,9 +43,6 @@
         },
         {
           "id": "omarchy.tray"
-        },
-        {
-          "id": "io.github.hominluo.launcher"
         }
       ],
       "right": [
@@ -128,6 +124,9 @@
       "tray": [
         {
           "id": "omarchy.monitor"
+        },
+        {
+          "id": "io.github.hominluo.launcher"
         },
         {
           "id": "superwhisper.panel"
