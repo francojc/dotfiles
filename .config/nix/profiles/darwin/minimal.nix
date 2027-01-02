@@ -6,7 +6,7 @@
 #   - `node`, which the copilot-api launchd service and npm-global tools use
 #     (the only Node on the Macs; nixpkgs nodejs is not installed here)
 #   - GUI apps both Macs need, as casks (land in /Applications, so Spotlight
-#     indexes them): kitty, rectangle, supercmd, tailscale-app
+#     indexes them): kitty, rectangle, tailscale-app
 # Desktop apps (caffeine, dropbox, zoom, ...) live in Macbook-Airborne's host
 # file; Mac-Minicore stays a lean LLM/VM host (profiles/darwin/headless-host.nix).
 # `cleanup = "zap"` is on, so removing an entry uninstalls it and its data.
@@ -53,10 +53,6 @@
         name = "ashuttl/linecast"; # linecast
         trusted = true;
       }
-      {
-        name = "supercmdlabs/supercmd"; # supercmd
-        trusted = true;
-      }
     ];
 
     brews = [
@@ -70,7 +66,6 @@
 
     casks = [
       "caffeine" # screen freeze
-      "supercmd" # foss raycast
       "kitty" # terminal
       "rectangle" # window snapping / keyboard tiling
       "tailscale-app" # VPN

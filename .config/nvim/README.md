@@ -39,7 +39,7 @@ Debian servers use this same config with `vim.g.server = true`, set in the untra
   - Request suggestion: `<M-\>`; dismiss: `<C-]>`; alt suggestions: `<M-]>` / `<M-[>`
   - Status / toggle: `:Copilot status`, `:Copilot enable`, `:Copilot disable`; panel: `:Copilot panel`
   - Language server pinned to the plugin's bundled build (`vim.g.copilot_npx = false` in `lua/core/copilot.lua`). The npx-fetched 1.577.0 server caused sign-in on one machine to revoke another's (`401` on next Neovim start). After a `copilot.vim` update, remove the pin and retest across two machines.
-- `llama.vim` (local llama.cpp FIM) is installed but disabled by default. Opt in with `:LlamaEnable`; `:LlamaToggle`, `:LlamaStatus`.
+- `llama.vim` (local llama.cpp FIM) is installed but disabled by default. Opt in with `:LlamaEnable`; `:LlamaToggle`, `:LlamaStatus`. The FIM server (`llamaFim` in `profiles/darwin/llm-host.nix`) is off since 2027-01-02, so re-enable it there first.
   - Model `qwen2.5-coder-fim-0.5b`, served from the endpoint set in `lua/core/llama.lua`.
   - API key comes from `pass` (`API/LLAMA_API_KEY`), falling back to `$LLAMA_API_KEY`. The lookup runs on first `:LlamaEnable`, `:LlamaToggle`, or `:LlamaStatus`, not at startup; set `vim.g.llama_skip_pass = true` to use only `$LLAMA_API_KEY`. `:LlamaPassReload` re-reads the key without a restart.
   - Trigger: `<M-l>`. Accept full: `<C-g>` (same key as Copilot). Only one of Copilot or llama is enabled at a time.

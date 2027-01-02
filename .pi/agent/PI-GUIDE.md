@@ -382,7 +382,7 @@ mv ~/.pi/agent/archive/copilot-usage ~/.pi/agent/extensions/copilot-usage
 
 Then `/reload`. Its git-ignored `node_modules/` moved with it.
 
-Left untouched: the nix-darwin `copilot-api` launchd service stays enabled, because something other than Pi on this host uses that loopback proxy.
+The nix-darwin `copilot-api` launchd service is disabled on Mac-Minicore (2027-01-02): its log showed no client requests, and Neovim's `copilot.vim` talks to GitHub directly. It stays enabled on Macbook-Airborne.
 
 ### Automatic session names
 

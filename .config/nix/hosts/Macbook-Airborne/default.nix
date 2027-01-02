@@ -21,6 +21,14 @@
     {
       custom.services.copilotApi.enable = true;
 
+      # SuperCmd moved here from profiles/darwin/minimal.nix (dropped on Minicore to save RAM).
+      homebrew.taps = [
+        {
+          name = "supercmdlabs/supercmd";
+          trusted = true;
+        }
+      ];
+
       # Desktop casks (laptop only; Mac-Minicore is a lean LLM/VM host)
       homebrew.casks = [
         "betterdisplay" # display management (HiDPI scaling, brightness, virtual screens)
@@ -31,6 +39,7 @@
         "libreoffice" # office alternative
         "orbstack" # Docker/Linux containers
         "signal" # messaging
+        "supercmd" # foss raycast
         "zoom" # video conferencing
       ];
     }
