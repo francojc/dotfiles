@@ -18,6 +18,7 @@
     ../../profiles/darwin/base.nix
     ../../profiles/darwin/minimal.nix
     ../../profiles/darwin/llm-host.nix
+    ../../profiles/darwin/headless-host.nix
 
     # Inline module for host-specific configuration
     {

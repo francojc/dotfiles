@@ -37,7 +37,6 @@
 
   homebrew.brews = [
     "llama.cpp" # LLaMA model inference
-    "ollama" # Ollama
     "hf" # huggingface cli
     "llmfit" # LLM system fit
     # Note: omlx installed via .dmg

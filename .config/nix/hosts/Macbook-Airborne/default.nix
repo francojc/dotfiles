@@ -20,6 +20,19 @@
     ../../modules/darwin/copilot-api.nix
     {
       custom.services.copilotApi.enable = true;
+
+      # Desktop casks (laptop only; Mac-Minicore is a lean LLM/VM host)
+      homebrew.casks = [
+        "betterdisplay" # display management (HiDPI scaling, brightness, virtual screens)
+        "bettermouse" # 3rd-party mouse tuning (paid license; self-updates)
+        "caffeine" # menu bar keep-awake
+        "dropbox" # cloud storage
+        "helium-browser" # browser (ungoogled-chromium)
+        "libreoffice" # office alternative
+        "orbstack" # Docker/Linux containers
+        "signal" # messaging
+        "zoom" # video conferencing
+      ];
     }
   ];
 

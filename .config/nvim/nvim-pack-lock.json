@@ -83,7 +83,7 @@
       "src": "https://github.com/cocopon/iceberg.vim"
     },
     "image.nvim": {
-      "rev": "365e2ace0f619164ae6fd2f6f1d2807775dd6849",
+      "rev": "d7f126c2fd57e91a9e22e2865053cab6dc499165",
       "src": "https://github.com/3rd/image.nvim"
     },
     "img-clip.nvim": {
@@ -131,12 +131,12 @@
       "src": "https://github.com/brenoprata10/nvim-highlight-colors"
     },
     "nvim-treesitter": {
-      "rev": "5cc7f4c105f890c010edd75d70537d2062517b7e",
+      "rev": "5f350119167fba19886f44a6361cf3b5379b8682",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
     "obsidian.nvim": {
-      "rev": "4bdf450e7eb6ef8da5370c9bad26801ba5da63ef",
+      "rev": "240d4c9c690a1c7a3eae5ee4480bcf29ef3a17ef",
       "src": "https://github.com/obsidian-nvim/obsidian.nvim"
     },
     "onedark.nvim": {
@@ -160,7 +160,7 @@
       "src": "https://github.com/stevearc/quicker.nvim"
     },
     "render-markdown.nvim": {
-      "rev": "980585a14875971b375d7736e1ac35152834fce0",
+      "rev": "5f408cc1c5be16f067159995fef4a7bcd92d8eab",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "retro-82.nvim": {
@@ -228,7 +228,7 @@
       "src": "https://github.com/folke/which-key.nvim"
     },
     "yazi.nvim": {
-      "rev": "7ef79c6d36cd0c83605f9eefcfc0ac8f0d3fdbc2",
+      "rev": "7b3e0ce697db811497ae0e85bb94e677a84299b9",
       "src": "https://github.com/mikavilpas/yazi.nvim"
     }
   }
